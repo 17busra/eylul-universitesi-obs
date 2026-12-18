@@ -2,9 +2,6 @@
 
 **Sıfır harici bağımlılıkla** (yalnızca Python 3 standart kütüphanesi + SQLite + modern HTML/CSS/JS) geliştirilmiş; **Öğrenci, Akademisyen, Kampüs Güvenlik ve Rektörlük** olmak üzere 4 farklı rolü tek çatı altında birleştiren, güvenlik odaklı ve uçtan uca test edilmiş (**149/149 otomatik API testi**) yeni nesil üniversite bilgi sistemi.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/17busra/eylul-universitesi-obs)
-> Yukarıdaki butona tıklayarak (GitHub hesabınızla) hiçbir kurulum yapmadan tarayıcıda canlı önizlemeyi başlatabilirsiniz; sunucu `8000` portunda otomatik açılır.
-
 ---
 
 ## Yenilikçi ve Öne Çıkan Özellikler
