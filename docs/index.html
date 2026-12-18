@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eylül Üniversitesi — OBS &amp; Akıllı Kampüs Önizleme</title>
+  <style>
+    :root {
+      --bg: #fdf8fa;
+      --surface: #ffffff;
+      --surface-2: #f7eef2;
+      --text: #2a1b24;
+      --muted: #6f5a66;
+      --border: #ecdbe3;
+      --accent: #b84b7a;
+      --accent-soft: #f9e6ef;
+      --shadow: 0 12px 32px rgba(92, 33, 60, 0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #141016;
+      --surface: #1e1821;
+      --surface-2: #28202c;
+      --text: #f5edf2;
+      --muted: #b4a2ae;
+      --border: #352a3a;
+      --accent: #e07aa6;
+      --accent-soft: #362230;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background 0.25s, color 0.25s;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .brand h1 { font-size: 1.55rem; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    .preview-shell {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .preview-shell { grid-template-columns: 1fr; }
+    }
+    .nav-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-item {
+      text-align: left;
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-item:hover { background: var(--surface-2); }
+    .nav-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .nav-item .role {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .nav-item .title { display: block; font-size: 0.92rem; font-weight: 600; }
+
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+    .dot:nth-child(1) { background: #e57373; }
+    .dot:nth-child(2) { background: #ffd54f; }
+    .dot:nth-child(3) { background: #81c784; }
+    .stage-url {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stage-controls { display: flex; gap: 6px; }
+    .icon-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+
+    .screen-wrap {
+      position: relative;
+      background: #0f0d12;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+    }
+    .screen-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: opacity 0.2s ease;
+    }
+    .caption {
+      padding: 18px 22px;
+      border-top: 1px solid var(--border);
+    }
+    .caption h2 { font-size: 1.15rem; margin-bottom: 6px; }
+    .caption p { color: var(--muted); font-size: 0.94rem; }
+
+    .highlights {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .card h3 { font-size: 0.96rem; margin-bottom: 6px; color: var(--accent); }
+    .card p { font-size: 0.87rem; color: var(--muted); }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Eylül Üniversitesi — OBS &amp; Akıllı Kampüs</h1>
+        <p>Etkileşimli Ekran Önizlemesi · Python &amp; SQLite tabanlı sıfır bağımlılıklı üniversite yönetim sistemi</p>
+        <div class="badge-row">
+          <span class="badge">4 Rol (Öğrenci · Akademisyen · Rektör · Güvenlik)</span>
+          <span class="badge">6 Tema (3 Aydınlık · 3 Karanlık)</span>
+          <span class="badge">149/149 Otomatik API Testi</span>
+          <span class="badge">Sadece Statik Önizleme</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="themeBtn" type="button">Karanlık Tema</button>
+        <a class="btn btn-primary" href="https://github.com/17busra/eylul-universitesi-obs" target="_blank" rel="noopener">GitHub Deposu</a>
+      </div>
+    </header>
+
+    <main class="preview-shell">
+      <nav class="nav-panel" id="navList" aria-label="Önizleme Ekranları"></nav>
+
+      <section class="stage">
+        <div class="stage-bar">
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="stage-url" id="stageUrl">eylul-universitesi-obs / ana-sayfa</div>
+          <div class="stage-controls">
+            <button class="icon-btn" id="prevBtn" type="button">Önceki</button>
+            <button class="icon-btn" id="nextBtn" type="button">Sonraki</button>
+          </div>
+        </div>
+        <div class="screen-wrap">
+          <img id="screenImg" src="screenshots/01_ana.png" alt="Önizleme ekranı" />
+        </div>
+        <div class="caption">
+          <h2 id="capTitle"></h2>
+          <p id="capDesc"></p>
+        </div>
+      </section>
+    </main>
+
+    <section class="highlights">
+      <div class="card">
+        <h3>Akademik &amp; Sanal Transkript</h3>
+        <p>Alttan (DC–FF) ve aktif dönem dersleriyle anlık GANO simülasyonu, hedef GANO hesaplayıcı ve 5 günlük not itiraz kuralı.</p>
+      </div>
+      <div class="card">
+        <h3>Dijital Kimlik &amp; Kampüs Cüzdanı</h3>
+        <p>Her geçişte yenilenen dinamik turnike karekodu, yemekhane menüleri ve anlık kampüs bakiye yükleme.</p>
+      </div>
+      <div class="card">
+        <h3>Engelsiz Kampüs &amp; Güvenlik</h3>
+        <p>Tek tıkla konum/durum bildiren acil yardım (SOS), erişilebilirlik talepleri ve sadeleştirilmiş güvenlik görevlisi paneli.</p>
+      </div>
+      <div class="card">
+        <h3>Rektör Analitiği &amp; E-İmza</h3>
+        <p>AA–FF harf notu dağılım grafikleri, devamsızlık risk listesi ve onay akışlı e-imzalı belge merkezi.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>Bu sayfa güvenli, salt-okunur bir ekran önizlemesidir.</span>
+      <span>Yerel kurulum: <code>python3 server.py</code> → <code>http://localhost:8000</code></span>
+    </footer>
+  </div>
+
+  <script>
+    const SLIDES = [
+      {
+        role: "Öğrenci",
+        title: "Ana Sayfa & Özet Kartlar",
+        path: "ogrenci / ana-sayfa",
+        img: "screenshots/01_ana.png",
+        desc: "Öğrenciye özel özet istatistik kartları, duyurular, bildirimler ve yan menü üzerinden tüm modüllere hızlı erişim."
+      },
+      {
+        role: "Tasarım",
+        title: "6 Tema Desteği (Karanlık Mod)",
+        path: "ogrenci / tema-secimi",
+        img: "screenshots/02_tema.png",
+        desc: "3 aydınlık ve 3 karanlık tema seçeneği; masaüstünde yeniden boyutlandırılabilir, mobilde kolay kapanabilir yan panel."
+      },
+      {
+        role: "Akıllı Kampüs",
+        title: "Dijital Kimlik & Dinamik Turnike QR",
+        path: "ogrenci / dijital-kimlik",
+        img: "screenshots/03_kimlik.png",
+        desc: "Her turnike geçişinde otomatik yenilenen karekod ile güvenli ve temassız kampüs giriş-çıkış deneyimi."
+      },
+      {
+        role: "Akıllı Kampüs",
+        title: "Yemekhane & Kampüs Cüzdanı",
+        path: "ogrenci / yemekhane-cuzdan",
+        img: "screenshots/04_yemekhane.png",
+        desc: "Günlük yemekhane menüsü, besin değerleri, kampüs kart bakiyesi görüntüleme ve anlık bakiye yükleme."
+      },
+      {
+        role: "Akademik",
+        title: "Sanal Transkript & Hedef GANO",
+        path: "ogrenci / sanal-transkript",
+        img: "screenshots/05_transkript.png",
+        desc: "Geçmiş dönemler ve alttan alınan derslerle (DC–FF) etkileşimli GANO simülasyonu ve hedef GANO hesaplayıcı."
+      },
+      {
+        role: "Erişilebilirlik",
+        title: "Engelsiz Kampüs & Acil Yardım (SOS)",
+        path: "ogrenci / engelsiz-kampus",
+        img: "screenshots/06_engelsiz.png",
+        desc: "Erişilebilirlik destek talepleri ve acil durumlarda kampüs güvenliğine tek tıkla konum/durum bildirimi."
+      },
+      {
+        role: "Güvenlik",
+        title: "Güvenlik Görevlisi Paneli",
+        path: "guvenlik / acil-gecis",
+        img: "screenshots/07_guvenlik.png",
+        desc: "Yalnızca ad-soyad, öğrenci numarası ve geçiş türü ile hızlı acil geçiş kaydı; gün sonu raporu rektöre iletilir."
+      },
+      {
+        role: "Rektör / Yönetici",
+        title: "Akademisyen & Rektör Ders Analitiği",
+        path: "rektor / ders-analitigi",
+        img: "screenshots/08_analitik.png",
+        desc: "AA–FF harf notu dağılım grafiği, sınıf ortalaması ve devamsızlıktan kalma riskindeki öğrencilerin otomatik listesi."
+      },
+      {
+        role: "Rektör / Yönetici",
+        title: "E-İmzalı Belge Onay Merkezi",
+        path: "rektor / e-imzali-belgeler",
+        img: "screenshots/09_belgeler.png",
+        desc: "Öğrenci belge taleplerinin onay akışından geçerek elektronik imzalı ve doğrulanabilir belgeye dönüşmesi."
+      }
+    ];
+
+    let idx = 0;
+    const navList = document.getElementById("navList");
+    const screenImg = document.getElementById("screenImg");
+    const stageUrl = document.getElementById("stageUrl");
+    const capTitle = document.getElementById("capTitle");
+    const capDesc = document.getElementById("capDesc");
+
+    function renderNav() {
+      navList.innerHTML = SLIDES.map((s, i) => `
+        <button class="nav-item ${i === idx ? "active" : ""}" data-i="${i}" type="button">
+          <span class="role">${s.role}</span>
+          <span class="title">${i + 1}. ${s.title}</span>
+        </button>
+      `).join("");
+      navList.querySelectorAll(".nav-item").forEach(btn => {
+        btn.addEventListener("click", () => show(Number(btn.dataset.i)));
+      });
+    }
+
+    function show(i) {
+      idx = (i + SLIDES.length) % SLIDES.length;
+      const s = SLIDES[idx];
+      screenImg.src = s.img;
+      screenImg.alt = s.title;
+      stageUrl.textContent = "eylul-universitesi-obs / " + s.path;
+      capTitle.textContent = s.title;
+      capDesc.textContent = s.desc;
+      renderNav();
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => show(idx - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => show(idx + 1));
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") show(idx + 1);
+      if (e.key === "ArrowLeft") show(idx - 1);
+    });
+
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "Aydınlık Tema" : "Karanlık Tema";
+    });
+
+    show(0);
+  </script>
+</body>
+</html>

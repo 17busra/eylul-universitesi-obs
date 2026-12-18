@@ -1874,9 +1874,10 @@ def main():
     else:
         veritabani_hazirla()
     port = int(os.environ.get("PORT", 8000))
+    host = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
     ThreadingHTTPServer.allow_reuse_address = True
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Öğrenci Bilgilendirme Sistemi çalışıyor → http://localhost:{port}")
+    srv = ThreadingHTTPServer((host, port), Handler)
+    print(f"Öğrenci Bilgilendirme Sistemi çalışıyor → http://{host}:{port}")
     print("Demo giriş: öğrenci no 20230001  /  şifre ogrenci123")
     try:
         srv.serve_forever()
