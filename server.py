@@ -25,6 +25,7 @@ import seed as seed_mod
 from schema import SCHEMA, migrasyon_uygula
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+bildirim_kanali.dotenv_yukle(os.path.join(BASE, ".env"))
 DB_PATH = os.environ.get("OGRENCI_DB", os.path.join(BASE, "ogrenci.db"))
 STATIC = os.path.join(BASE, "static")
 UPLOADS = os.path.join(BASE, "uploads")
@@ -215,23 +216,33 @@ def bildirim_gonder(conn, ogrenci_ids, baslik, mesaj, tur="genel", duyuru_id=Non
     kanal = " + ".join(k for k, f in (("Sistem", True), ("E-posta", mail), ("SMS", sms)) if f)
     ph = ",".join("?" for _ in ogrenci_ids)
     ogrler = q(conn, f"SELECT id, eposta, telefon FROM ogrenciler WHERE id IN ({ph})", tuple(ogrenci_ids))
+    ay = bildirim_kanali.ayar_oku(conn)
+    mail_gorevler, sms_gorevler = [], []
+    m_ilk = "Gönderiliyor (SMTP)" if ay["smtp_host"] else "Gönderildi"
+    s_ilk = "Gönderiliyor (SMS)" if ay["sms_url"] else "İletildi"
     for o in ogrler:
         conn.execute(
             "INSERT INTO bildirimler (ogrenci_id,baslik,mesaj,kanal,tur,tarih,okundu) VALUES (?,?,?,?,?,?,0)",
             (o["id"], baslik[:140], mesaj[:2000], kanal, tur, simdi),
         )
         if mail and o["eposta"]:
-            m_durum = bildirim_kanali.eposta_gonder(o["eposta"], baslik[:140], mesaj, conn=conn)
-            conn.execute(
-                "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,durum,tarih) VALUES (?,?,?,?,?,?,?)",
-                (duyuru_id, o["id"], "E-posta", o["eposta"], baslik[:140], m_durum, simdi),
+            cur = conn.execute(
+                "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,icerik,durum,tarih) VALUES (?,?,?,?,?,?,?,?)",
+                (duyuru_id, o["id"], "E-posta", o["eposta"], baslik[:140], mesaj[:2000], m_ilk, simdi),
             )
+            if ay["smtp_host"]:
+                mail_gorevler.append((cur.lastrowid, o["eposta"], baslik[:140], mesaj))
         if sms and o["telefon"]:
-            s_durum = bildirim_kanali.sms_gonder(o["telefon"], f"{baslik[:80]}: {mesaj[:320]}", conn=conn)
-            conn.execute(
-                "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,durum,tarih) VALUES (?,?,?,?,?,?,?)",
-                (duyuru_id, o["id"], "SMS", o["telefon"], baslik[:140], s_durum, simdi),
+            sms_metin = f"{baslik[:80]}: {mesaj[:320]}"
+            cur = conn.execute(
+                "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,icerik,durum,tarih) VALUES (?,?,?,?,?,?,?,?)",
+                (duyuru_id, o["id"], "SMS", o["telefon"], baslik[:140], sms_metin, s_ilk, simdi),
             )
+            if ay["sms_url"]:
+                sms_gorevler.append((cur.lastrowid, o["telefon"], sms_metin))
+    if mail_gorevler or sms_gorevler:
+        conn.commit()
+        bildirim_kanali.toplu_gonder_arkaplan(baglan, mail_gorevler, sms_gorevler, ay)
     return len(ogrler)
 
 

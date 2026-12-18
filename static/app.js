@@ -650,7 +650,7 @@ pages.ana = async el => {
       const esles = duy.bildirimler.find(b => b.baslik === i.konu) || duy.duyurular.find(d_ => d_.baslik === i.konu);
       bildirimDetayAc({
         baslik: i.konu,
-        metin: (esles && (esles.mesaj || esles.icerik)) || `${i.kanal} iletimi başarıyla gönderildi.`,
+        metin: i.icerik || (esles && (esles.mesaj || esles.icerik)) || `${i.kanal} iletimi başarıyla gönderildi.`,
         tarihStr: tarihSaat(i.tarih),
         rozetHtml: badge(i.kanal, i.kanal === 'SMS' ? 'info' : 'rose') + badge(i.durum, 'ok'),
         altBilgi: `Alıcı: ${i.alici || i.hedef || ''}`,

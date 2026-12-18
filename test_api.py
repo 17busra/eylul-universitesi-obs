@@ -366,6 +366,10 @@ s, ka = istek("/api/personel/kanal-ayarlari", "PUT", {"smtp_host": "", "smtp_por
 kontrol("Rektör SMTP/SMS kanal ayarlarını kaydedebilir", s == 200 and ka.get("tamam"))
 s, kt = istek("/api/personel/kanal-test", "POST", {"eposta": "test@eyluluni.edu.tr", "telefon": "05301234567"}, rek["token"])
 kontrol("Rektör E-posta ve SMS kanal testi çalıştırabilir", s == 200 and "eposta" in kt["sonuc"] and "sms" in kt["sonuc"])
+s, oil = istek("/api/personel/ogrenci-iletisim", token=rek["token"])
+kontrol("Rektör tüm öğrencilerin e-posta ve telefon listesini görür", s == 200 and len(oil) >= 30 and "@" in oil[0]["eposta"])
+s, oil_u = istek(f"/api/personel/ogrenci-iletisim/{oil[0]['id']}", "PUT", {"eposta": "elif.gercek@eyluluni.edu.tr", "telefon": "0532 111 22 33"}, rek["token"])
+kontrol("Rektör öğrenci e-posta ve telefonunu güncelleyebilir", s == 200 and oil_u.get("tamam"))
 s, uz = istek("/api/oturum/uzat", "POST", {}, t)
 kontrol("Oturum uzatma (keepalive) çalışır", s == 200 and uz.get("oturum_zaman_asimi_dk") == 15)
 

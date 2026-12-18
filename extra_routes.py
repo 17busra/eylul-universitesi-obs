@@ -154,6 +154,28 @@ def bagla(ns):
             raise ApiError(400, "Test için en az bir e-posta adresi veya telefon numarası giriniz.")
         return {"tamam": True, "sonuc": sonuc, "kanal_durumu": bildirim_kanali.kanal_durumu(ctx.conn)}
 
+    @route("GET", "/api/personel/ogrenci-iletisim", auth="personel")
+    def pers_ogr_iletisim(ctx):
+        yonetici_gerekli(ctx)
+        return q(ctx.conn, "SELECT id, ogrenci_no, ad, soyad, eposta, telefon FROM ogrenciler ORDER BY ogrenci_no")
+
+    @route("PUT", r"/api/personel/ogrenci-iletisim/(\d+)", auth="personel")
+    def pers_ogr_iletisim_guncelle(ctx, oid):
+        yonetici_gerekli(ctx)
+        b = ctx.body
+        gerekli(b, "eposta", "telefon")
+        ep = temiz(b["eposta"], 160)
+        tel = temiz(b["telefon"], 30)
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", ep):
+            raise ApiError(400, "Geçerli bir e-posta adresi giriniz.")
+        if len(re.sub(r"\D", "", tel)) < 10:
+            raise ApiError(400, "Geçerli bir telefon numarası giriniz.")
+        cur = ctx.conn.execute("UPDATE ogrenciler SET eposta=?, telefon=? WHERE id=?", (ep, tel, oid))
+        if cur.rowcount == 0:
+            raise ApiError(404, "Öğrenci bulunamadı.")
+        ctx.conn.commit()
+        return {"tamam": True}
+
     @route("POST", "/api/personel/duyurular", auth="personel")
     def pers_duyuru_ekle(ctx):
         c, b = ctx.conn, ctx.body

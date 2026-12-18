@@ -1,15 +1,36 @@
-"""Yapılandırılabilir E-posta (SMTP) ve SMS (HTTP Webhook) iletim modülü.
+"""Yapılandırılabilir gerçek E-posta (SMTP) ve SMS (HTTP Webhook) iletim motoru.
 
-Ayarlar önce SQLite `sistem_ayarlari` tablosundan (Rektörlük panelinden girilen),
-yoksa ortam değişkenlerinden (`OBS_SMTP_*`, `OBS_SMS_*`) okunur.
-Ayarlar tanımlıysa gerçek SMTP sunucusu üzerinden e-posta ve HTTP webhook üzerinden
-SMS gönderir; tanımlı değilse güvenli yerel simülasyon modunda çalışır.
+Ayar önceliği:
+1. SQLite `sistem_ayarlari` tablosu (Rektörlük -> SMTP & SMS Ayarları panelinden kaydedilen)
+2. Ortam değişkenleri (`OBS_SMTP_*`, `OBS_SMS_*`) veya proje kökündeki `.env` dosyası
+
+Toplu gönderimler (tüm öğrencilere duyuru, toplu not girişi vb.) arka plan iş parçacığında
+tek bir SMTP oturumu üzerinden her öğrencinin `ogrenciler.eposta` ve `ogrenciler.telefon`
+bilgisine gerçek gönderim yapar ve her kaydın durumunu `iletim_kayitlari` tablosunda günceller.
 """
 import json
 import os
 import smtplib
+import threading
 import urllib.request
 from email.message import EmailMessage
+
+
+def dotenv_yukle(yol):
+    if not os.path.isfile(yol):
+        return
+    try:
+        with open(yol, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k, v = k.strip(), v.strip().strip('"').strip("'")
+                if k and k not in os.environ:
+                    os.environ[k] = v
+    except OSError:
+        pass
 
 
 def ayar_oku(conn=None):
@@ -58,7 +79,7 @@ def kanal_durumu(conn=None):
 def eposta_gonder(alici, konu, icerik, conn=None):
     ay = ayar_oku(conn)
     if not ay["smtp_host"]:
-        return "Gönderildi"
+        return "Gönderildi (Simülasyon — SMTP ayarlanmadı)"
     gonderen = ay["smtp_from"] or ay["smtp_user"] or "obs@eyluluni.edu.tr"
     msg = EmailMessage()
     msg["From"] = gonderen
@@ -80,7 +101,7 @@ def eposta_gonder(alici, konu, icerik, conn=None):
 def sms_gonder(telefon, mesaj, conn=None):
     ay = ayar_oku(conn)
     if not ay["sms_url"]:
-        return "İletildi"
+        return "İletildi (Simülasyon — SMS API ayarlanmadı)"
     payload = json.dumps({"to": telefon, "message": mesaj}, ensure_ascii=False).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if ay["sms_key"]:
@@ -91,3 +112,59 @@ def sms_gonder(telefon, mesaj, conn=None):
             return "İletildi (SMS)" if 200 <= r.status < 300 else f"SMS Hatası ({r.status})"
     except Exception as ex:
         return f"SMS Hatası: {str(ex)[:80]}"
+
+
+def toplu_gonder_arkaplan(baglan_fn, mail_gorevler, sms_gorevler, ay):
+    """Gerçek SMTP/SMS ayarlıysa tüm öğrencilere arka planda hızlı ve kesintisiz gönderim yapar."""
+    if not (mail_gorevler and ay["smtp_host"]) and not (sms_gorevler and ay["sms_url"]):
+        return
+
+    def _calistir():
+        sonuclar = []
+        if mail_gorevler and ay["smtp_host"]:
+            gonderen = ay["smtp_from"] or ay["smtp_user"] or "obs@eyluluni.edu.tr"
+            try:
+                with smtplib.SMTP(ay["smtp_host"], ay["smtp_port"], timeout=10) as srv:
+                    if ay["smtp_tls"]:
+                        srv.starttls()
+                    if ay["smtp_user"] and ay["smtp_pass"]:
+                        srv.login(ay["smtp_user"], ay["smtp_pass"])
+                    for kid, alici, konu, icerik in mail_gorevler:
+                        try:
+                            msg = EmailMessage()
+                            msg["From"] = gonderen
+                            msg["To"] = alici
+                            msg["Subject"] = konu
+                            msg.set_content(icerik)
+                            srv.send_message(msg)
+                            sonuclar.append(("Gönderildi (SMTP)", kid))
+                        except Exception as ex:
+                            sonuclar.append((f"SMTP Hatası: {str(ex)[:70]}", kid))
+            except Exception as ex:
+                hata = f"SMTP Bağlantı Hatası: {str(ex)[:65]}"
+                for kid, *_ in mail_gorevler:
+                    sonuclar.append((hata, kid))
+
+        if sms_gorevler and ay["sms_url"]:
+            headers = {"Content-Type": "application/json"}
+            if ay["sms_key"]:
+                headers["Authorization"] = f"Bearer {ay['sms_key']}"
+            for kid, tel, metin in sms_gorevler:
+                try:
+                    payload = json.dumps({"to": tel, "message": metin}, ensure_ascii=False).encode("utf-8")
+                    req = urllib.request.Request(ay["sms_url"], data=payload, headers=headers, method="POST")
+                    with urllib.request.urlopen(req, timeout=6) as r:
+                        dur = "İletildi (SMS)" if 200 <= r.status < 300 else f"SMS Hatası ({r.status})"
+                except Exception as ex:
+                    dur = f"SMS Hatası: {str(ex)[:70]}"
+                sonuclar.append((dur, kid))
+
+        if sonuclar:
+            c = baglan_fn()
+            try:
+                c.executemany("UPDATE iletim_kayitlari SET durum=? WHERE id=?", sonuclar)
+                c.commit()
+            finally:
+                c.close()
+
+    threading.Thread(target=_calistir, daemon=True).start()

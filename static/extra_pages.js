@@ -432,7 +432,7 @@
             <div class="row-actions">
               ${badge(d.kanal_durumu?.smtp_aktif ? 'SMTP Aktif' : 'E-posta: Simülasyon', d.kanal_durumu?.smtp_aktif ? 'ok' : 'grey')}
               ${badge(d.kanal_durumu?.sms_aktif ? 'SMS Aktif' : 'SMS: Simülasyon', d.kanal_durumu?.sms_aktif ? 'ok' : 'grey')}
-              ${d.yonetici ? `<button type="button" class="btn soft sm" id="kanalAyarBtn">${ic('key')} SMTP & SMS Ayarları</button>` : ''}
+              ${d.yonetici ? `<button type="button" class="btn soft sm" id="ogrIletisimBtn">${ic('users')} Öğrenci E-posta / Tel</button><button type="button" class="btn soft sm" id="kanalAyarBtn">${ic('key')} SMTP & SMS Ayarları</button>` : ''}
             </div>
           </div>
           <form id="duyForm"><div class="err hidden" id="duyErr"></div>
@@ -487,6 +487,28 @@
 
       const ks = $('#kapsamSec'), da = $('#dersAlan');
       ks.onchange = () => da.classList.toggle('hidden', ks.value !== 'ders');
+      $('#ogrIletisimBtn', el)?.addEventListener('click', () => guvenli(async () => {
+        const ogrler = await api('/api/personel/ogrenci-iletisim');
+        const md = modal(`<h3>${ic('users')} Öğrenci E-posta & Telefon Kayıtları (${ogrler.length})</h3>
+          <p class="small muted">Duyuru, sınav notu ve belge onaylarında her öğrencinin burada kayıtlı e-posta adresine ve cep telefonuna otomatik gönderim yapılır. Gerçek adresleri buradan güncelleyebilirsiniz.</p>
+          <div class="table-wrap" style="max-height:55vh;overflow-y:auto"><table><thead><tr><th>Öğrenci</th><th>E-posta</th><th>Telefon</th><th class="right">Kaydet</th></tr></thead><tbody>
+            ${ogrler.map(o => `<tr data-ioid="${o.id}">
+              <td><b>${esc(o.ad)} ${esc(o.soyad)}</b><div class="small muted">${esc(o.ogrenci_no)}</div></td>
+              <td><input type="email" data-f="eposta" value="${esc(o.eposta)}" style="min-width:210px;padding:6px 10px"></td>
+              <td><input type="tel" data-f="telefon" value="${esc(o.telefon)}" style="min-width:135px;padding:6px 10px"></td>
+              <td class="right"><button type="button" class="btn soft sm" data-ikaydet="${o.id}">Kaydet</button></td>
+            </tr>`).join('')}
+          </tbody></table></div>
+          <div class="actions"><button type="button" class="btn sm" data-kapat>Kapat</button></div>`, { wide: true });
+        md.$$('[data-ikaydet]').forEach(b => b.onclick = () => guvenli(async () => {
+          const tr = b.closest('tr');
+          await api('/api/personel/ogrenci-iletisim/' + b.dataset.ikaydet, {
+            method: 'PUT',
+            body: { eposta: tr.querySelector('[data-f=eposta]').value, telefon: tr.querySelector('[data-f=telefon]').value },
+          });
+          toast('Öğrenci e-posta ve telefon bilgisi güncellendi.');
+        }, b));
+      }));
       $('#kanalAyarBtn', el)?.addEventListener('click', () => {
         const k = d.kanal_durumu || {};
         const md = modal(`<h3>${ic('key')} Gerçek E-posta (SMTP) & SMS Ayarları</h3>
