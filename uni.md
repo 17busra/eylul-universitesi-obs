@@ -15,27 +15,27 @@ Bu doküman, **Eylül Üniversitesi Öğrenci Bilgilendirme Sistemi (OBS)** kaps
    - Herhangi bir vize, final veya özel harf notu (`DV`, `KP` / Kopya, `DZ`, `EK`, `YT`, `YZ`, `MU`, `TR`, `ÇK`) girildiği anda öğrenciye **ders adı, aldığı puan, sınıf ortalaması** ve hesaplanabiliyorsa **dönem ortalaması + harf notu** bilgisiyle otomatik E-posta ve SMS gönderilir.
    - Rektörlük panelinden (`SMTP & SMS Ayarları`) gerçek SMTP sunucusu (ör. Gmail / kurumsal mail) ve SMS Webhook API bilgileri girilerek canlı gönderim ve test yapılabilir.
 
-3. **6 Kişiselleştirilebilir Renk Paleti (3 Aydınlık + 3 Karanlık) ve Cihaza Duyarlı Emojisiz Arayüz**
-   - Kullanıcılar hesap menüsünden anında **3 Aydınlık Tema** (*Gül, Adaçayı, Okyanus*) ve **3 Karanlık Tema** (*Gece Moru, Orman Gecesi, Bordo Gece*) arasında geçiş yapabilir; seçim kalıcı olarak saklanır.
-   - Tamamen emojisiz, ince çizgili SVG ikonlu modern tasarım; masaüstünde genişliği sürüklenerek ayarlanabilen yan panel; mobil/dokunmatik cihazlara özel **`×`** kapatma tuşu ve arka plan karartması; dar pencerelerde sıfır yatay taşma.
-
-4. **Canlı Özet İstatistik Kartları (Öğrenci, Akademisyen ve Rektörlük Dashboard'u)**
-   - **Akademisyen / Rektörlük Paneli:** Giriş yapıldığı anda `Derslerimdeki öğrenci` (ör. 34), `Sorumlu olduğum ders` (ör. 1 veya 6), `Puanlanacak ödev` (ör. 13) ve `Okunmamış mesaj` (ör. 2) verilerini canlı özet kartları halinde gösterir.
-   - **Öğrenci Ana Sayfası:** Aynı şekilde `Genel Not Ortalaması (GANO)`, `Tamamlanan AKTS ve Mezuniyet Yüzdesi`, `Bu Dönem Aldığım Ders` ve `Kalan Ödeme` bilgilerini tek bakışta sunar.
-
-5. **Onay Süreçli 5070 Sayılı E-İmzalı Belge Üretimi ve Anlık Kod Doğrulama**
-   - Öğrenci istediği resmî belgeyi (Öğrenci Belgesi, Transkript Özeti, Disiplin Cezası Yoktur, Staj Zorunluluk, Harç Durumu) sistemden talep eder.
-   - Talep önce **Rektörlük** onayına düşer; onaylandığı anda 5070 sayılı Elektronik İmza Kanunu mührü, benzersiz doğrulama kodu (`EIMZA-...`), **SHA-256** imza özeti ve karekod ile elektronik olarak imzalanır, öğrenciye SMS ve E-posta ile bildirilir.
-   - Kurumlar veya üçüncü kişiler herhangi bir belge kodunu **E-İmza Doğrulama** ekranından saniyeler içinde doğrulayabilir.
-
-6. **Hedef GANO ve Etkileşimli Sanal Transkript (Alttan Ders + Açılır Eski Dönemler)**
+3. **Hedef GANO ve Etkileşimli Sanal Transkript (Alttan Ders + Açılır Eski Dönemler)**
    - Öğrenci ulaşmak istediği **Hedef GANO** değerini belirleyip mevcut ve geçmiş dönem notlarını simüle ederek hedef ortalamaya ulaşmak için hangi derslerden hangi harf notlarını alması gerektiğini anlık görebilir.
    - Geçmiş dönemler birbirinden bağımsız açılıp kapanabilen akordeonlar halindedir; önceki dönemlerde `DC / DD / FD / FF` alınan derslerin yeniden alınması senaryosu anlık olarak **GANO**, **DNO** ve ortalama grafiğine yansır.
 
-7. **Çift Yönlü Mesajlaşma, Rol Bazlı Duyurular ve Tüm Cihazlardan Senkronize Bildirim Merkezi**
+4. **Çift Yönlü Mesajlaşma, Rol Bazlı Duyurular ve Tüm Cihazlardan Senkronize Bildirim Merkezi**
    - **Mesajlaşma:** Öğrenciler danışmanına, ders hocalarına ve Rektörlüğe konu başlığıyla mesaj gönderebilir; akademisyenler ve Rektörlük gelen öğrenci mesajlarını sohbet penceresinden yanıtlayabilir.
    - **Rol Bazlı Duyurular:** Akademisyenler yalnızca kendi verdikleri dersin öğrencilerine E-posta ve SMS duyuru gönderebilir; Rektörlük ise tüm üniversiteye genel duyuru yayınlayabilir.
    - **Çoklu Cihaz Senkronizasyonu & Pop-up Detay:** Duyurular ve bildirimler doğrudan `Ana Sayfa` içindedir. Herhangi bir bildirim, duyuru veya mesaj **bir cihazda (bilgisayar, telefon veya tablet)** okunduğunda veritabanında anında okundu olarak işlenir; başka bir cihazdan girildiğinde tekrar okunmamış görünmez. Uzun mesajlara tıklandığında geniş **pop-up pencere** açılarak metnin tamamı kesilmeden okunur.
+
+5. **6 Kişiselleştirilebilir Renk Paleti (3 Aydınlık + 3 Karanlık) ve Cihaza Duyarlı Emojisiz Arayüz**
+   - Kullanıcılar hesap menüsünden anında **3 Aydınlık Tema** (*Gül, Adaçayı, Okyanus*) ve **3 Karanlık Tema** (*Gece Moru, Orman Gecesi, Bordo Gece*) arasında geçiş yapabilir; seçim kalıcı olarak saklanır.
+   - Tamamen emojisiz, ince çizgili SVG ikonlu modern tasarım; masaüstünde genişliği sürüklenerek ayarlanabilen yan panel; mobil/dokunmatik cihazlara özel **`×`** kapatma tuşu ve arka plan karartması; dar pencerelerde sıfır yatay taşma.
+
+6. **Canlı Özet İstatistik Kartları (Öğrenci, Akademisyen ve Rektörlük Dashboard'u)**
+   - **Akademisyen / Rektörlük Paneli:** Giriş yapıldığı anda `Derslerimdeki öğrenci` (ör. 34), `Sorumlu olduğum ders` (ör. 1 veya 6), `Puanlanacak ödev` (ör. 13) ve `Okunmamış mesaj` (ör. 2) verilerini canlı özet kartları halinde gösterir.
+   - **Öğrenci Ana Sayfası:** Aynı şekilde `Genel Not Ortalaması (GANO)`, `Tamamlanan AKTS ve Mezuniyet Yüzdesi`, `Bu Dönem Aldığım Ders` ve `Kalan Ödeme` bilgilerini tek bakışta sunar.
+
+7. **Onay Süreçli 5070 Sayılı E-İmzalı Belge Üretimi ve Anlık Kod Doğrulama**
+   - Öğrenci istediği resmî belgeyi (Öğrenci Belgesi, Transkript Özeti, Disiplin Cezası Yoktur, Staj Zorunluluk, Harç Durumu) sistemden talep eder.
+   - Talep önce **Rektörlük** onayına düşer; onaylandığı anda 5070 sayılı Elektronik İmza Kanunu mührü, benzersiz doğrulama kodu (`EIMZA-...`), **SHA-256** imza özeti ve karekod ile elektronik olarak imzalanır, öğrenciye SMS ve E-posta ile bildirilir.
+   - Kurumlar veya üçüncü kişiler herhangi bir belge kodunu **E-İmza Doğrulama** ekranından saniyeler içinde doğrulayabilir.
 
 8. **Akıllı Ders Seçimi (Kayıt Yenileme) Motoru**
    - Kayıt dönemi Rektörlük tarafından tek tıkla açılıp kapatılabilir ve tarih aralığı yönetilebilir (kayıt dönemi dışında otomatik kilitlidir).
