@@ -172,8 +172,6 @@ ISIMLER = [
 ILLER = ["İstanbul", "Ankara", "İzmir", "Bursa", "Antalya", "Eskişehir", "Kocaeli", "Trabzon", "Konya", "Samsun"]
 SEMTLER = ["Moda Mah. Gül Sk.", "Çankaya Mah. Lale Cd.", "Alsancak Mah. Papatya Sk.", "Nilüfer Mah. Zambak Cd.",
            "Konyaaltı Mah. Menekşe Sk.", "Tepebaşı Mah. Sümbül Cd.", "İzmit Mah. Karanfil Sk."]
-AVATARLAR = ["🌸", "🌷", "🦋", "🌺", "🌼", "💐", "🍓", "🎀", "🌙", "✨", "🌹", "🪻"]
-AVATARLAR_E = ["🚀", "🎧", "⚡", "🎸", "🧭", "🏀", "💻", "🌿", "☕", "🎯", "📚", "🏔️"]
 BANKALAR = [("Ziraat Bankası", "00010"), ("İş Bankası", "00064"), ("Garanti BBVA", "00062"),
             ("Akbank", "00046"), ("Yapı Kredi", "00067"), ("QNB", "00111")]
 GERI_BILDIRIMLER = ["Düzenli ve eksiksiz bir çalışma, tebrikler!", "Çözümler doğru, açıklamalar biraz daha ayrıntılı olabilir.",
@@ -221,14 +219,14 @@ def seed(conn):
     derslik_id = {r[0]: r[1] for r in c.execute("SELECT kod, id FROM derslikler")}
 
     kurum = [
-        ("Acil Çağrı Merkezi", "112", "Ambulans, itfaiye ve polis için tek numara", "🚑"),
-        ("Polis İmdat", "155", "Acil polis yardımı", "🚓"),
-        ("Orman / İtfaiye", "110", "Yangın ihbar hattı", "🚒"),
-        ("AFAD Afet Hattı", "122", "Afet ve acil durum koordinasyonu", "🆘"),
-        ("ALO 183 Sosyal Destek", "183", "Kadın, çocuk ve aile için sosyal destek hattı", "💗"),
-        ("Kampüs Güvenlik (7/24)", "0212 555 01 12", "Kampüs içi acil durumlar", "🛡️"),
-        ("Üniversite Sağlık Merkezi", "0212 555 01 20", "Hafta içi 08:00-17:00", "🏥"),
-        ("Psikolojik Danışma ve Rehberlik", "0212 555 01 35", "Randevulu danışmanlık hizmeti", "🌿"),
+        ("Acil Çağrı Merkezi", "112", "Ambulans, itfaiye ve polis için tek numara", "phone"),
+        ("Polis İmdat", "155", "Acil polis yardımı", "shield"),
+        ("Orman / İtfaiye", "110", "Yangın ihbar hattı", "phone"),
+        ("AFAD Afet Hattı", "122", "Afet ve acil durum koordinasyonu", "alert"),
+        ("ALO 183 Sosyal Destek", "183", "Kadın, çocuk ve aile için sosyal destek hattı", "heart"),
+        ("Kampüs Güvenlik (7/24)", "0212 555 01 12", "Kampüs içi acil durumlar", "shield"),
+        ("Üniversite Sağlık Merkezi", "0212 555 01 20", "Hafta içi 08:00-17:00", "heart"),
+        ("Psikolojik Danışma ve Rehberlik", "0212 555 01 35", "Randevulu danışmanlık hizmeti", "heart"),
     ]
     c.executemany("INSERT INTO kurum_telefonlari (ad,telefon,aciklama,ikon) VALUES (?,?,?,?)", kurum)
 
@@ -323,7 +321,7 @@ def seed(conn):
         burs_adi = {0: None, 25: "Başarı Bursu", 50: "Başarı Bursu (Tam Yarım)"}[burs]
         eposta = f"{tr_ascii(ad).replace(' ', '')}.{tr_ascii(soyad)}@ogr.eyluluni.edu.tr"
         hazirlik_katildi = True if idx == 0 else rng.random() < 0.5
-        av = (AVATARLAR_E if cins == "E" else AVATARLAR)[idx % 12]
+        av = ""
         foto = f"/avatars/{no}.svg"
         c.execute(
             """INSERT INTO ogrenciler (ogrenci_no,sifre_hash,sifre_tuz,ad,soyad,tc_kimlik,dogum_tarihi,dogum_yeri,cinsiyet,kan_grubu,
@@ -408,12 +406,15 @@ def seed(conn):
                         final = clip(final + 20)
                         puan = round(vize * 0.4 + final * 0.6, 1)
                     c.execute("INSERT INTO kayitlar (ogrenci_id,ders_id,donem_id,puan,harf) VALUES (?,?,?,?,?)", (sid, d["id"], dno, puan, harf_notu(puan)))
-                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan) VALUES (?,?,?)", (sinav_ids[(d["kod"], "Vize")], sid, vize))
-                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan) VALUES (?,?,?)", (sinav_ids[(d["kod"], "Final")], sid, final))
+                    eski_gt = FINAL_BASLARI[dno].isoformat()
+                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan,giris_tarihi) VALUES (?,?,?,?)", (sinav_ids[(d["kod"], "Vize")], sid, vize, eski_gt))
+                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan,giris_tarihi) VALUES (?,?,?,?)", (sinav_ids[(d["kod"], "Final")], sid, final, eski_gt))
                 else:
                     c.execute("INSERT INTO kayitlar (ogrenci_id,ders_id,donem_id,puan,harf) VALUES (?,?,?,?,?)", (sid, d["id"], 5, None, None))
                     vize = clip(round(yetenek + rng.gauss(0, 9)), 25, 100)
-                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan) VALUES (?,?,?)", (sinav_ids[(d["kod"], "Vize")], sid, vize))
+                    # BIL301 vizesi 2 gün önce girilmiş (5 günlük itiraz süresi açık); diğer dersler 10 gün önce (süresi dolmuş)
+                    v_gt = (date.today() - timedelta(days=2 if d["kod"] == "BIL301" else 10)).isoformat()
+                    c.execute("INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan,giris_tarihi) VALUES (?,?,?,?)", (sinav_ids[(d["kod"], "Vize")], sid, vize, v_gt))
 
         # Yoklama (güncel dönem)
         p_dev = 0.04 + rng.random() * 0.07

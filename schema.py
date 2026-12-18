@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS sinavlar (
 );
 CREATE TABLE IF NOT EXISTS sinav_sonuclari (
   id INTEGER PRIMARY KEY, sinav_id INTEGER REFERENCES sinavlar(id) ON DELETE CASCADE,
-  ogrenci_id INTEGER REFERENCES ogrenciler(id) ON DELETE CASCADE, puan REAL,
+  ogrenci_id INTEGER REFERENCES ogrenciler(id) ON DELETE CASCADE, puan REAL, giris_tarihi TEXT,
   UNIQUE(sinav_id, ogrenci_id)
 );
 CREATE TABLE IF NOT EXISTS muaf_dersler (

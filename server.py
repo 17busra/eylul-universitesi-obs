@@ -794,7 +794,7 @@ def sinav_sonuclari(ctx):
                                WHERE s.ders_id=? AND s.donem_id=? ORDER BY s.agirlik""", (ctx.sid, d["id"], dn["id"]))
             for sv in sinavlar:
                 if sv["puan"] is not None:
-                    ref_str = sv["giris_tarihi"] or (b_bugun.isoformat() if dn["aktif"] else sv["tarih"])
+                    ref_str = sv["giris_tarihi"] or sv["tarih"]
                     try:
                         gecen = (b_bugun - date.fromisoformat(ref_str[:10])).days
                     except ValueError:

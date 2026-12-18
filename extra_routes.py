@@ -619,7 +619,7 @@ def bagla(ns):
             raise ApiError(404, "Sınav kaydı bulunamadı.")
         if sv["puan"] is None:
             raise ApiError(400, "Henüz notu girilmemiş bir sınava itiraz edilemez.")
-        ref_str = sv["giris_tarihi"] or (bugun().isoformat() if sv["aktif"] else sv["tarih"])
+        ref_str = sv["giris_tarihi"] or sv["tarih"]
         try:
             gecen = (bugun() - datetime.fromisoformat(ref_str[:10]).date()).days
         except ValueError:
