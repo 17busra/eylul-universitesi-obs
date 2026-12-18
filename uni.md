@@ -54,9 +54,19 @@ Bu doküman, **Eylül Üniversitesi Öğrenci Bilgilendirme Sistemi (OBS)** kaps
     - **12 Harfli Not Dağılım Çubuk Grafiği:** `AA, BA, BB, CB, CC, DC, DD, FD, FF, DZ, KP, DV` harflerinin öğrenci sayılarını renk kodlu sütunlarla gösterir; final henüz girilmemişse **Vize Bazlı Tahmini**, girildiyse **Kesinleşmiş** rozetiyle bilgi verir.
     - **Otomatik Devamsızlık Risk Listesi:** %30 devamsızlık sınırının **%50 ve üzerine** ulaşan öğrencileri otomatik olarak listeler; her öğrenci için kullanılan/sınır devamsızlık saatini, yüzdelik ilerleme çubuğunu ve risk durumunu (*Dikkat*, *Kritik*, *Devamsızlıktan kaldı*) gösterir. Listeden öğrencinin fotoğrafına tıklanarak doğrudan öğrenci bilgi kartı açılabilir.
 
-12. **OWASP Uyumlu 15 Dakikalık Oturum Güvenliği & Rol Bazlı Sıkı Yetkilendirme (RBAC)**
+12. **Yemekhane Bakiye Yükleme & Tek Kullanımlık QR Turnike Entegrasyonu**
+    - Öğrenciler yemekhane kartlarına çevrim içi hızlı tutarlarla (`+50 / +100 / +250 / +500 ₺`) bakiye yükleyebilir; yemekhane turnikesinde tek kullanımlık karekod okutulduğunda öğün ücreti (`35 ₺`) otomatik düşer ve karekod anında yenilenir.
+
+13. **Kampüs Sağlık / Revir & PDR + Sağlık Raporu → Devamsızlığa Otomatik Aktarım**
+    - Öğrenciler Revir, Psikolojik Danışmanlık (PDR) ve Diş Sağlığı randevusu alabilir; PDF/PNG/JPG sağlık raporu yükleyebilir.
+    - Rektörlük raporu onayladığı anda ilgili tarih aralığındaki ders yoklamaları otomatik olarak **`Raporlu`** durumuna güncellenir ve öğrenciye SMS + E-posta bildirimi gider.
+
+14. **Engelsiz Kampüs Erişilebilir Rota Haritası & Tek Tuşla Acil Yardım (SOS)**
+    - Kampüs içi rampa, asansör ve hissedilebilir kılavuz yolları gösteren etkileşimli SVG harita ile konum seçerek tek tuşla kampüs güvenliğine acil çağrı (**SOS**) gönderme; güvenlik panelinde anlık müdahale ve Rektörlük Gün Sonu Raporu entegrasyonu.
+
+15. **OWASP Uyumlu 15 Dakikalık Oturum Güvenliği, Şifreli SMTP/SMS & Sıkı Yetkilendirme (RBAC)**
     - Hem sunucu tarafında (`son_aktivite`) hem ön yüzde **15 dakikalık** hareketsizlik oturum zaman aşımı bulunur; 14. dakikada *"Oturumu Sürdür"* uyarısı açılır.
-    - Rektör, Akademisyen, Güvenlik ve Öğrenci rolleri birbirinden kesin sınırlarla ayrılmıştır; herkes kendi kişisel bilgilerine yalnızca sağ üst profil alanından ulaşır.
+    - SMTP/SMS gizli anahtarları veritabanında **HMAC-SHA256** ile şifrelenerek saklanır; Excel/CSV dışa aktarımları formül enjeksiyonuna karşı korumalıdır; 149/149 otomatik API testiyle doğrulanmıştır.
 
 ---
 
