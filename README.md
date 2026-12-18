@@ -23,7 +23,7 @@ export OBS_SMS_WEBHOOK_URL="https://sms.example.com/send"
 
 ### Demo Giriş Bilgileri
 - **Öğrenci:** `20230001` · Şifre `ogrenci123` (`20230001` – `20230034`)
-- **Rektör (Tam Yetki):** `rektor` · Şifre `rektor123`
+- **Rektör:** `rektor` · Şifre `rektor123`
 - **Güvenlik:** `guvenlik` · Şifre `guvenlik123`
 - **Akademisyenler:** `hoca` (BIL301 + Danışman), `aral` (BIL305), `yazgan` (BIL307) · Şifre `hoca123`
 

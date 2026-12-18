@@ -17,7 +17,6 @@ import bildirim_kanali
 import seed as seed_mod
 
 MAX_SECIM_AKTS = 45
-GUVENLIK_PIN = "1923"
 ALTTAN_HARFLER = ("DC", "DD", "FD", "FF", "DZ", "KP")
 GUNLER = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 
@@ -893,9 +892,14 @@ def bagla(ns):
     def csv_raw(basliklar, satirlar, dosya_adi):
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";")
+        # Excel formül enjeksiyonuna karşı: =, +, -, @ ile başlayan hücreleri metne çevir
+        def guvenli_hucre(v):
+            if isinstance(v, str) and v[:1] in ("=", "+", "-", "@"):
+                return "'" + v
+            return v
         w.writerow(basliklar)
         for s in satirlar:
-            w.writerow(s)
+            w.writerow([guvenli_hucre(v) for v in s])
         return Raw(("\ufeff" + buf.getvalue()).encode("utf-8"), "text/csv; charset=utf-8", dosya_adi)
 
     @route("GET", "/api/personel/notlar/disa-aktar", auth="personel")

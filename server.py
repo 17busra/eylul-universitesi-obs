@@ -241,7 +241,8 @@ def bildirim_gonder(conn, ogrenci_ids, baslik, mesaj, tur="genel", duyuru_id=Non
             if ay["sms_url"]:
                 sms_gorevler.append((cur.lastrowid, o["telefon"], sms_metin))
     if mail_gorevler or sms_gorevler:
-        conn.commit()
+        # Çağıranın işlemi (not kaydı vb.) yarım commit edilmesin; arka plan iş parçacığı sonuçları
+        # kayıtlar commit olduktan sonra yazar (yeniden deneme ile).
         bildirim_kanali.toplu_gonder_arkaplan(baglan, mail_gorevler, sms_gorevler, ay)
     return len(ogrler)
 

@@ -12,6 +12,7 @@ import json
 import os
 import smtplib
 import threading
+import time
 import urllib.request
 from email.message import EmailMessage
 
@@ -120,6 +121,7 @@ def toplu_gonder_arkaplan(baglan_fn, mail_gorevler, sms_gorevler, ay):
         return
 
     def _calistir():
+        time.sleep(0.5)  # çağıranın commit işlemini tamamlamasına izin ver
         sonuclar = []
         if mail_gorevler and ay["smtp_host"]:
             gonderen = ay["smtp_from"] or ay["smtp_user"] or "obs@eyluluni.edu.tr"
@@ -162,8 +164,13 @@ def toplu_gonder_arkaplan(baglan_fn, mail_gorevler, sms_gorevler, ay):
         if sonuclar:
             c = baglan_fn()
             try:
-                c.executemany("UPDATE iletim_kayitlari SET durum=? WHERE id=?", sonuclar)
-                c.commit()
+                for _ in range(6):
+                    try:
+                        c.executemany("UPDATE iletim_kayitlari SET durum=? WHERE id=?", sonuclar)
+                        c.commit()
+                        break
+                    except Exception:
+                        time.sleep(1)
             finally:
                 c.close()
 

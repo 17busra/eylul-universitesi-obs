@@ -1383,7 +1383,7 @@ pPages['p-ozet'] = async el => {
   const o = await api('/api/personel/ozet'), m = state.me, yon = !!o.yonetici;
   el.innerHTML = `
   <div class="hero"><h2>Hoş geldiniz, ${esc(m.ad_soyad)}</h2>
-    <p>${esc(m.unvan)} · ${yon ? 'Yönetici Tam Yetkisi (tüm dersler ve idari işlemler)' : 'Yalnızca kendi derslerinizde işlem yetkisi'}</p></div>
+    <p>${esc(m.unvan)} · ${yon ? 'Rektörlük: tüm dersler ve idari işlemler' : 'Yalnızca kendi derslerinizde işlem yetkisi'}</p></div>
   <div class="grid g4" style="margin-bottom:20px">
     <div class="card stat"><div class="ico ico-rose">${ic('users', 'lg')}</div><div><div class="v">${o.ogrenci_sayisi}</div><div class="l">${yon ? 'Kayıtlı öğrenci' : 'Derslerimdeki öğrenci'}</div></div></div>
     <div class="card stat"><div class="ico ico-lilac">${ic('book', 'lg')}</div><div><div class="v">${o.ders_sayisi}</div><div class="l">${yon ? 'Aktif dönem dersi' : 'Sorumlu olduğum ders'}</div></div></div>
@@ -1475,7 +1475,8 @@ pPages['p-notlar'] = async el => {
 };
 
 pPages['p-yoklama'] = async el => {
-  let dersId = null, secTarih = new Date().toISOString().slice(0, 10);
+  const yerelBugun = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+  let dersId = null, secTarih = yerelBugun();
   const yukle = async () => {
     const q = new URLSearchParams({ ...(dersId ? { ders_id: dersId } : {}), tarih: secTarih });
     const d = await api('/api/personel/yoklama?' + q.toString());
