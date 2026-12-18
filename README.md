@@ -85,3 +85,12 @@ python3 test_api.py
 - `bildirim_kanali.py` — HMAC-SHA256 şifreli gerçek SMTP E-posta ve SMS webhook motoru
 - `schema.py`, `seed.py`, `portraits.py` — SQLite şeması, otomatik migrasyon, örnek veri ve biyometrik SVG portre üretici
 - `static/` — `index.html`, `style.css`, `app.js`, `extra_pages.js`, `avatars/*.svg`
+
+---
+
+## Yasal Uyarı & Demo Bildirimi
+
+- **Ticari veya Gerçek Hizmet Değildir:** Bu proje yalnızca **eğitim ve portfolyo amaçlı** açık kaynaklı bir simülasyondur. Gerçek bir üniversite, ödeme sistemi veya abonelik hizmeti değildir.
+- **Gerçek Kişisel Veri & Ödeme İşlemi Yoktur:** Sistemdeki tüm öğrenci, akademisyen, not, iletişim ve ödeme verileri **tamamen yapay demo verisidir**. Gerçek kredi kartı, gerçek para transferi veya otomatik yenilenen abonelik işlemi yapılmaz; lütfen deneme sırasında gerçek kişisel verilerinizi (TC, telefon, e-posta, kart bilgisi) girmeyiniz.
+- **Merkezi Sunucu / Kullanıcı İçeriği Barındırılmaz:** Uygulama yalnızca kullanıcının kendi bilgisayarında (`localhost`) veya kendi izole GitHub Codespaces ortamında çalışır; geliştirici tarafından merkezi bir sunucuda kullanıcı verisi veya içerik toplanmaz.
+- **Geliştirici & İletişim:** Bu proje [17busra](https://github.com/17busra) tarafından geliştirilmiştir. Geri bildirim veya iletişim için GitHub profili / Issues sekmesi kullanılabilir.
