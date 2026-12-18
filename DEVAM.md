@@ -1,35 +1,37 @@
-# Proje Durum Özeti (`DEVAM.md`)
+# Proje Durum Özeti ve Devam Planı (`DEVAM.md`)
 
 **Son Güncelleme:** 18 Aralık 2026  
 **Proje:** Eylül Üniversitesi — Öğrenci Bilgilendirme Sistemi (OBS)  
-**Durum:** Tüm planlanan modüller tamamlandı — `http://localhost:8000` adresinde çalışıyor
+**Durum:** Aktif ve güncel — `http://localhost:8000` adresinde çalışıyor (`git` temiz)
 
 ---
 
 ## 1. Tamamlanan Çalışmalar
 
-### Temel Portal, Veritabanı, RBAC ve Arayüz
+### Aşama 1–4 — Temel Portal, RBAC, Tasarım, İletişim ve Kampüs Modülleri
 - **Veritabanı (`schema.py`, `seed.py`, `ogrenci.db`)**: 34 öğrenci (`20230001`–`20230034`), 5 personel hesabı (`rektor`, `guvenlik`, `hoca`, `aral`, `yazgan`), resmî SVG vesikalık portreler (`static/avatars/*.svg`).
-- **Arayüz**: Tamamen emojisiz SVG ikonlu tasarım, **3 Aydınlık** (`Gül`, `Adaçayı`, `Okyanus`) + **3 Karanlık** (`Gece Moru`, `Orman Gecesi`, `Bordo Gece`) tema, dar masaüstü pencerelerinde sıfır yatay taşma, masaüstünde genişliği ayarlanabilir yan panel ve mobil/dokunmatik cihazlara özel **`×`** kapatma tuşu.
-- **Profil & Güvenlik**: Öğrenci, akademisyen, güvenlik ve rektör kendi kişisel bilgilerine yalnızca sağ üst profilden ulaşır. **15 dakikalık** OWASP/OBS standart hareketsizlik oturum zaman aşımı hem sunucuda hem ön yüzde aktiftir.
+- **Arayüz**: Emojisiz SVG ikonlu tasarım, **3 Aydınlık** (`Gül`, `Adaçayı`, `Okyanus`) + **3 Karanlık** (`Gece Moru`, `Orman Gecesi`, `Bordo Gece`) tema, dar masaüstü pencerelerinde sıfır yatay taşma, masaüstünde genişliği sürüklenebilir yan panel, mobil/dokunmatik cihazlara özel **`×`** kapatma tuşu + arka plan karartması.
+- **Profil & Oturum Güvenliği**: Kişisel bilgilere yalnızca sağ üst profil alanından erişim; **15 dakikalık** OWASP/OBS standart hareketsizlik oturum zaman aşımı (sunucu `son_aktivite` + ön yüz 14. dakika *"Oturumu Sürdür"* uyarısı).
+- **Akademik & Kampüs Modülleri**: Özel harf notları (`DV, KP, DZ, EK, YT, YZ, MU, TR, ÇK`), 4 transkript + *Açıklamalar / Kısaltmalar / Not Baremi* + **Hedef GANO & Sanal Transkript**, varsayılan kapalı **Ders Seçimi (Kayıt Yenileme)** + Rektör kayıt dönemi kontrolü, **Staj Takip** (PDF/DOCX staj defteri), **Akademisyen Ders Analitiği** (4 KPI kartı + 12 harfli `AA–DV` grafik + devamsızlık risk listesi), **Excel/CSV (UTF-8 BOM)** dışa aktarım (notlar, yoklama, gün sonu güvenlik raporu), **Akademik Takvim & Yemekhane & Ring Saatleri** (`#/kampus-yasam`).
 
-### Akademik, İletişim, Belge, Güvenlik ve Kampüs Modülleri
-1. **Not Yönetimi & Transkriptler**: `DV, KP, DZ, EK, YT, YZ, MU, TR, ÇK` özel harf notları; 4 transkriptin altında **Açıklamalar**, **Kısaltmalar** ve **Not Baremi** tabloları; bağımsız açılır/kapanır eski dönemli **Sanal Transkript**.
-2. **Duyurular, Bildirimler & Gerçek SMTP/SMS Altyapısı (`bildirim_kanali.py`)**:
-   - Duyurular, Bildirimlerim ve E-posta & SMS kayıtları doğrudan `Ana Sayfa` içindedir; herhangi bir öğeye tıklandığında geniş **pop-up pencere** açılarak uzun mesajların tamamı okunur.
-   - Herhangi bir not girildiğinde ders, not, sınıf ortalaması ve harf notu içeren SMS + E-posta otomatik gönderilir.
-   - Ortam değişkenleri (`OBS_SMTP_HOST`, `OBS_SMTP_PORT`, `OBS_SMTP_USER`, `OBS_SMTP_PASS`, `OBS_SMS_WEBHOOK_URL`) tanımlanırsa gerçek SMTP e-posta ve SMS webhook gönderimi aktif olur; tanımlı değilse simülasyon modunda çalışır.
-3. **Ders Seçimi (Kayıt Yenileme)**: Varsayılan olarak **kapalı** (`8 Şubat 2027 – 14 Şubat 2027`), Rektör `#/p-ders-secimi` üzerinden açıp kapatabilir; açıkken 45 AKTS sınırı, canlı saat çakışma kontrolü ve danışman onayı çalışır.
-4. **Dijital Kimlik, Tek Kullanımlık Turnike QR & Sade Güvenlik Paneli**:
-   - Öğrenci ekranında yalnızca her geçişte yenilenen **`TURNİKE GEÇİŞ KAREKODU`** bulunur (öğrenci ekranında güvenlik PIN'i yoktur).
-   - **Güvenlik (`guvenlik` / `guvenlik123`)**: Sade `Turnike Geçiş İşlemi` ekranında yalnızca `Ad Soyad` ve `Öğrenci Numarası` ile seçenekli gerekçe listesi (+ `Diğer` serbest açıklama alanı) üzerinden **`Geçiş İzni Ver`** işlemini yapar; öğrenci özlük verilerine erişemez (`403`).
-   - **Rektör (`rektor` / `rektor123`)**: Tarih seçilebilir **Kampüs Güvenlik — Gün Sonu Raporu**nu görüntüler, yazdırır ve CSV olarak indirir.
-5. **E-İmzalı Belgeler, Staj Takip, Not İtirazı & Ders Analitiği**:
-   - 5070 sayılı Elektronik İmza Kanunu mührü, karekod ve doğrulama kodlu (`EIMZA-...`) E-İmzalı Belgeler (`#/e-imzali-belgeler`, `#/p-belgeler`).
-   - Staj başvurusu + PDF/DOCX staj defteri yükleme/onay (`#/staj`, `#/p-staj`), tek tıkla Not İtiraz / Bütünleme (`#/sinav-sonuclari`, `#/p-itirazlar`), 12 harfli not dağılım grafiği + devamsızlık risk listesi (`#/p-analitik`).
-6. **Toplu Excel / CSV Dışa Aktarım**: Not listesi (`#/p-notlar`), yoklama özeti (`#/p-yoklama`) ve gün sonu güvenlik raporu (`#/p-guvenlik`) Türkçe karakter uyumlu UTF-8 BOM `.csv` olarak indirilebilir.
-7. **Akademik Takvim, Yemekhane Menüsü & Kampüs Ring Saatleri (`#/kampus-yasam`)**: 2026–2027 akademik takvimi, haftalık yemekhane menüsü ve 4 kampüs ring hattı eklendi.
-8. **Git Deposu & Paketleme**: `.gitignore` oluşturuldu ve proje yerel Git deposu olarak ilk commit ile kayıt altına alındı.
+### Aşama 5 — Son Tamamlanan Güncellemeler (18 Aralık 2026)
+1. **Rektör & Yönetici Birleştirildi, "Tam Yetki" Etiketi Sadeleştirildi**: Tek **`rektor` / `rektor123`** hesabı; arayüzde `Rektörlük Paneli` ve `Rektör` olarak görünür.
+2. **Sade ve Gizlilik Odaklı Güvenlik Paneli (`guvenlik` / `guvenlik123`)**:
+   - Öğrenci kimlik kartındaki güvenlik PIN'i/butonu kaldırıldı; yalnızca her geçişte yenilenen **`TURNİKE GEÇİŞ KAREKODU`** bulunur.
+   - Güvenlik ekranı (`Turnike Geçiş İşlemi`) yalnızca öğrencinin **Ad Soyad** ve **Öğrenci Numarası** bilgilerini gösterir (fotoğraf ve detaylı özlük bilgilerine erişemez, `403`).
+   - Geçiş gerekçesi seçenekli hale getirildi; **`Diğer`** seçilince serbest metin alanı açılır, **`Geçiş İzni Ver`** ile kayıt oluşturulur.
+   - Rektör `#/p-guvenlik` ekranında yalnızca tarih seçilebilir **Gün Sonu Raporu**nu görüntüler, yazdırır ve CSV olarak indirir.
+3. **E-İmzalı Belgelerde Onay → İmzalama Akışı (`#/e-imzali-belgeler`, `#/p-belgeler`)**:
+   - Öğrenci belge talebi oluşturur (`Onay Bekliyor`); onaylanmadan PDF/imza açılamaz (`400`).
+   - Rektör **`Onayla ve E-İmzala`** dediğinde 5070 sayılı kanun mührü, `EIMZA-...` doğrulama kodu ve SHA-256 özeti üretilir; öğrenciye otomatik E-posta + SMS gider.
+4. **Gerçek E-posta (SMTP) ve SMS Yapılandırma & Canlı Test Paneli (`bildirim_kanali.py`, `#/p-duyurular`)**:
+   - Rektör panelindeki **`SMTP & SMS Ayarları`** penceresinden SMTP sunucu, uygulama şifresi ve SMS Webhook URL/API anahtarı veritabanına kaydedilip **Canlı Test Gönderimi** yapılabilir (boşsa simülasyon modunda çalışır).
+5. **Tüm Cihazlarda Senkron Bildirim & Pop-up Detay Penceresi (`POST /api/bildirimler/<id>/okundu`)**:
+   - Ana sayfadaki **Duyurular**, **Bildirimlerim** ve **E-posta & SMS** satırlarına tıklayınca geniş **pop-up pencere** açılır; okunan bildirim veya duyuru sunucuda anında `okundu=1` işlenerek telefon/bilgisayar/tablet arasında senkron kalır.
+6. **Not İtirazında İlk 5 Gün Kuralı (`sinav_sonuclari.giris_tarihi`)**:
+   - Öğrenci `Sınav Sonuçları` ekranından yalnızca notun sisteme girildiği **ilk 5 gün içinde** `İtiraz / Büt` açabilir; 5 gün geçince düğme kapanır ve sunucu `400` döner.
+7. **Kapsamlı Proje Dokümanı (`uni.md`)**:
+   - En başta istenen sırayla 12 yenilikçi özellik, ardından tüm rollerin eksiksiz özellikleri, teknik güvenlik mimarisi ve kampüste bulunması gereken ekosistem vizyonu yazıldı.
 
 ---
 
@@ -38,12 +40,19 @@
 | Rol | Kullanıcı Adı / No | Şifre | Yetki Özeti |
 |---|---|---|---|
 | **Öğrenci** | `20230001` (`20230001`–`20230034`) | `ogrenci123` | Tüm öğrenci modülleri |
-| **Rektör (Tam Yetki)** | `rektor` | `rektor123` | Tüm yönetici yetkileri + E-İmzalı Belgeler + Kayıt dönemi + Güvenlik Gün Sonu Raporu + CSV |
-| **Güvenlik** | `guvenlik` | `guvenlik123` | Sade `Turnike Geçiş İşlemi` (yalnızca Ad Soyad + Öğrenci No + seçenekli gerekçe) |
-| **Akademisyenler** | `hoca` (BIL301 + Danışman), `aral` (BIL305), `yazgan` (BIL307) | `hoca123` | Yalnızca kendi dersleri (RBAC) + CSV |
+| **Rektör** | `rektor` | `rektor123` | Tüm akademik/idari yönetim, E-İmzalı Belge onayı, Kayıt dönemi, SMTP/SMS ayarları, Gün Sonu Raporu & CSV |
+| **Güvenlik** | `guvenlik` | `guvenlik123` | Sade `Turnike Geçiş İşlemi` (yalnızca Ad Soyad + Öğrenci No + seçenekli gerekçe + `Diğer`) |
+| **Akademisyenler** | `hoca` (BIL301 + Danışman), `aral` (BIL305), `yazgan` (BIL307) | `hoca123` | Yalnızca kendi dersleri (RBAC) + Ders Analitiği + CSV |
 
 ---
 
-## 3. Doğrulama Durumu
-- **API Testleri (`python3 test_api.py`):** **129 / 129 geçti (`HATA: 0`)**.
-- **Tarayıcı Doğrulaması:** Tüm yeni modüller, pop-up bildirim penceresi, güvenlik gerekçe seçici (`Diğer`), CSV düğmeleri ve `Akademik Takvim & Kampüs` **0 JS konsol hatasıyla** doğrulandı.
+## 3. Doğrulama & Git Durumu
+- **API Testleri (`python3 test_api.py`):** **135 / 135 geçti (`HATA: 0`)**.
+- **Tarayıcı Doğrulaması:** Masaüstü (`1280×900`, `1024×768`, `900×768`) ve mobil (`390×844`) ekranlarda **0 JS konsol hatası, 0 yatay taşma, 0 emoji**.
+- **Git:** `.gitignore` oluşturuldu ve tüm geliştirmeler yerel Git deposuna commit edildi.
+
+---
+
+## 4. Yarın Devam Edilecek Nokta
+1. Sunucu çalışmıyorsa başlat: `cd /Users/busra/Downloads/proje1 && python3 server.py` (veritabanını sıfırlamak için `--sifirla`).
+2. İstenirse `uni.md` üzerindeki vizyon modüllerinden (ör. Kütüphane Rezervasyonu, Revir Randevu, Kulüp & Etkinlik, Yemekhane Bakiye) veya canlı SMTP/SMS kurulumundan devam edilebilir.
