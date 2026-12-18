@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="img" aria-label="Kimlik fotoğrafı">
+  <defs>
+    <radialGradient id="g60818_bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#eef2f7"/>
+      <stop offset="100%" stop-color="#dce4ef"/>
+    </radialGradient>
+    <linearGradient id="g60818_face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7d9c0"/>
+      <stop offset="100%" stop-color="#e6ba9b"/>
+    </linearGradient>
+    <linearGradient id="g60818_top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a3b38"/>
+      <stop offset="100%" stop-color="#1e1924" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="220" fill="url(#g60818_bg)"/>
+  
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="#4a3b38"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="url(#g60818_top)" opacity=".18"/>
+  <polygon points="69,161 90,192 111,161 102,157 90,174 78,157" fill="#faf6f5"/><polygon points="73,160 88,184 82,190 66,166" fill="#ffffff" opacity=".88"/><polygon points="107,160 92,184 98,190 114,166" fill="#ffffff" opacity=".88"/>
+  <rect x="76" y="138" width="28" height="28" rx="11" fill="#e6ba9b"/>
+  <ellipse cx="90" cy="146" rx="14" ry="7" fill="#d6a07d" opacity=".35"/>
+  <ellipse cx="52" cy="106" rx="6" ry="10" fill="#e6ba9b"/><ellipse cx="128" cy="106" rx="6" ry="10" fill="#e6ba9b"/>
+  <path d="M54,98 C54,66 68,48 90,48 C112,48 126,66 126,98 C126,126 111,148 90,148 C69,148 54,126 54,98 Z" fill="url(#g60818_face)"/>
+  <path d="M56,112 C56,134 71,150 90,150 C109,150 124,134 124,112 C121,126 108,136 90,136 C72,136 59,126 56,112 Z" fill="#3a3840" opacity=".26"/><path d="M77,128 Q90,124 103,128 Q90,133 77,128 Z" fill="#3a3840" opacity=".22"/>
+  
+  <path d="M64,92 Q73,88 82,91" stroke="#3a3840" stroke-width="3.1" fill="none" stroke-linecap="round"/>
+  <path d="M98,91 Q107,88 116,92" stroke="#3a3840" stroke-width="3.1" fill="none" stroke-linecap="round"/>
+  <ellipse cx="73" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <ellipse cx="107" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <circle cx="74.6" cy="100.5" r="1.4" fill="#fff"/>
+  <circle cx="108.6" cy="100.5" r="1.4" fill="#fff"/>
+  <path d="M90,101 L88,114 Q90,117 93,115" stroke="#d6a07d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M79,126 Q90,133 101,126" stroke="#a56d63" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M50,92 C46,56 60,34 90,35 C120,36 134,56 130,92 C124,70 112,62 96,60 C78,60 62,68 50,92 Z" fill="#3a3840"/><path d="M60,50 Q75,40 90,48 T118,50" stroke="#686570" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".55"/>
+  <g fill="rgba(255,255,255,.16)" stroke="#2e3542" stroke-width="2.1"><rect x="61" y="94" width="24" height="17" rx="7"/><rect x="95" y="94" width="24" height="17" rx="7"/><path d="M85,101 Q90,99 95,101" fill="none"/><line x1="54" y1="100" x2="61" y2="100"/><line x1="119" y1="100" x2="126" y2="100"/></g>
+</svg>

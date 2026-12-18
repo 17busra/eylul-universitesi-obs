@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="img" aria-label="Kimlik fotoğrafı">
+  <defs>
+    <radialGradient id="g6813d_bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#f1eff7"/>
+      <stop offset="100%" stop-color="#e2dced"/>
+    </radialGradient>
+    <linearGradient id="g6813d_face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7d9c0"/>
+      <stop offset="100%" stop-color="#e6ba9b"/>
+    </linearGradient>
+    <linearGradient id="g6813d_top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#283b56"/>
+      <stop offset="100%" stop-color="#1e1924" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="220" fill="url(#g6813d_bg)"/>
+  
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="#283b56"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="url(#g6813d_top)" opacity=".18"/>
+  <polygon points="69,161 90,192 111,161 102,157 90,174 78,157" fill="#f4f7fb"/><polygon points="73,160 88,184 82,190 66,166" fill="#ffffff" opacity=".88"/><polygon points="107,160 92,184 98,190 114,166" fill="#ffffff" opacity=".88"/>
+  <rect x="76" y="138" width="28" height="28" rx="11" fill="#e6ba9b"/>
+  <ellipse cx="90" cy="146" rx="14" ry="7" fill="#d6a07d" opacity=".35"/>
+  <ellipse cx="52" cy="106" rx="6" ry="10" fill="#e6ba9b"/><ellipse cx="128" cy="106" rx="6" ry="10" fill="#e6ba9b"/>
+  <path d="M54,98 C54,66 68,48 90,48 C112,48 126,66 126,98 C126,126 111,148 90,148 C69,148 54,126 54,98 Z" fill="url(#g6813d_face)"/>
+  
+  
+  <path d="M64,92 Q73,88 82,91" stroke="#3c261b" stroke-width="3.1" fill="none" stroke-linecap="round"/>
+  <path d="M98,91 Q107,88 116,92" stroke="#3c261b" stroke-width="3.1" fill="none" stroke-linecap="round"/>
+  <ellipse cx="73" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <ellipse cx="107" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <circle cx="74.6" cy="100.5" r="1.4" fill="#fff"/>
+  <circle cx="108.6" cy="100.5" r="1.4" fill="#fff"/>
+  <path d="M90,101 L88,114 Q90,117 93,115" stroke="#d6a07d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M79,126 Q90,133 101,126" stroke="#a56d63" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M52,90 C50,52 66,36 90,36 C114,36 130,52 128,90 C122,66 108,54 90,54 C72,54 58,66 52,90 Z" fill="#3c261b"/>
+  
+</svg>

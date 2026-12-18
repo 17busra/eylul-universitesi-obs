@@ -1,0 +1,15 @@
+# Veritabanı ve kullanıcı yüklemeleri
+ogrenci.db
+ogrenci.db-journal
+ogrenci.db-wal
+uploads/
+
+# Python önbellekleri
+__pycache__/
+*.pyc
+*.pyo
+
+# Ortam değişkenleri ve sistem dosyaları
+.env
+.DS_Store
+Thumbs.db

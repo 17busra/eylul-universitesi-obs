@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="img" aria-label="Kimlik fotoğrafı">
+  <defs>
+    <radialGradient id="gd24e3_bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#f1eff7"/>
+      <stop offset="100%" stop-color="#e2dced"/>
+    </radialGradient>
+    <linearGradient id="gd24e3_face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0cba8"/>
+      <stop offset="100%" stop-color="#ddae85"/>
+    </linearGradient>
+    <linearGradient id="gd24e3_top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2d4766"/>
+      <stop offset="100%" stop-color="#1e1924" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="220" fill="url(#gd24e3_bg)"/>
+  <path d="M40,126 C38,60 56,34 90,34 C124,34 142,60 140,126 C140,152 130,174 126,184 L54,184 C50,174 40,152 40,126 Z" fill="#9c7b6e"/><path d="M48,136 C56,162 72,174 90,174 C108,174 124,162 132,136 C126,160 112,186 90,188 C68,186 54,160 48,136 Z" fill="#806154" opacity=".55"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="#2d4766"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="url(#gd24e3_top)" opacity=".18"/>
+  <path d="M68,162 L90,192 L112,162 L106,158 L90,178 L74,158 Z" fill="#f4f7fb"/>
+  <rect x="76" y="138" width="28" height="28" rx="11" fill="#ddae85"/>
+  <ellipse cx="90" cy="146" rx="14" ry="7" fill="#ca9368" opacity=".35"/>
+  
+  <path d="M54,98 C54,66 68,48 90,48 C112,48 126,66 126,98 C126,126 111,148 90,148 C69,148 54,126 54,98 Z" fill="url(#gd24e3_face)"/>
+  
+  <ellipse cx="67" cy="116" rx="8" ry="4.5" fill="#e98ea4" opacity=".22"/><ellipse cx="113" cy="116" rx="8" ry="4.5" fill="#e98ea4" opacity=".22"/>
+  <path d="M64,92 Q73,88 82,91" stroke="#462d20" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M98,91 Q107,88 116,92" stroke="#462d20" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="73" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <ellipse cx="107" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <circle cx="74.6" cy="100.5" r="1.4" fill="#fff"/>
+  <circle cx="108.6" cy="100.5" r="1.4" fill="#fff"/>
+  <path d="M90,101 L88,114 Q90,117 93,115" stroke="#ca9368" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M79,126 Q90,133 101,126" stroke="#c46d7a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M51,92 C52,58 68,46 90,46 C112,46 128,58 129,92 C126,64 110,54 90,54 C70,54 54,64 51,92 Z" fill="#806154"/>
+  
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="img" aria-label="Kimlik fotoğrafı">
+  <defs>
+    <radialGradient id="g5503f_bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#f5f0f2"/>
+      <stop offset="100%" stop-color="#e7dce1"/>
+    </radialGradient>
+    <linearGradient id="g5503f_face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ebd0b3"/>
+      <stop offset="100%" stop-color="#d7b390"/>
+    </linearGradient>
+    <linearGradient id="g5503f_top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#734254"/>
+      <stop offset="100%" stop-color="#1e1924" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="220" fill="url(#g5503f_bg)"/>
+  <circle cx="90" cy="34" r="21" fill="#462d20"/><circle cx="90" cy="30" r="14" fill="#614130" opacity=".28"/><path d="M48,96 C48,52 64,38 90,38 C116,38 132,52 132,96 Z" fill="#462d20"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="#734254"/>
+  <path d="M22,220 C24,182 48,162 72,159 L108,159 C132,162 156,182 158,220 Z" fill="url(#g5503f_top)" opacity=".18"/>
+  <path d="M68,162 L90,192 L112,162 L106,158 L90,178 L74,158 Z" fill="#fff5f7"/>
+  <rect x="76" y="138" width="28" height="28" rx="11" fill="#d7b390"/>
+  <ellipse cx="90" cy="146" rx="14" ry="7" fill="#c29972" opacity=".35"/>
+  <ellipse cx="52" cy="106" rx="6" ry="10" fill="#d7b390"/><ellipse cx="128" cy="106" rx="6" ry="10" fill="#d7b390"/><circle cx="52" cy="116" r="2.2" fill="#f3d285"/><circle cx="128" cy="116" r="2.2" fill="#f3d285"/>
+  <path d="M54,98 C54,66 68,48 90,48 C112,48 126,66 126,98 C126,126 111,148 90,148 C69,148 54,126 54,98 Z" fill="url(#g5503f_face)"/>
+  
+  <ellipse cx="67" cy="116" rx="8" ry="4.5" fill="#e98ea4" opacity=".22"/><ellipse cx="113" cy="116" rx="8" ry="4.5" fill="#e98ea4" opacity=".22"/>
+  <path d="M64,92 Q73,88 82,91" stroke="#462d20" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M98,91 Q107,88 116,92" stroke="#462d20" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="73" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <ellipse cx="107" cy="102" rx="4.2" ry="4.4" fill="#2c2228"/>
+  <circle cx="74.6" cy="100.5" r="1.4" fill="#fff"/>
+  <circle cx="108.6" cy="100.5" r="1.4" fill="#fff"/>
+  <path d="M90,101 L88,114 Q90,117 93,115" stroke="#c29972" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M79,126 Q90,133 101,126" stroke="#c46d7a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M52,92 C54,54 68,44 90,44 C112,44 126,54 128,92 C118,66 106,58 90,56 C74,58 62,66 52,92 Z" fill="#462d20"/>
+  
+</svg>
