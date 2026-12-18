@@ -48,8 +48,6 @@
 11. **Güvenlik, Uçtan Uca Staj Takibi & Excel/CSV Dışa Aktarım**
     - OWASP uyumlu **15 dakikalık** sunucu + istemci hareketsizlik oturum zaman aşımı, PBKDF2-HMAC-SHA256 şifre hashleme, PDF/DOCX ödev & staj defteri yükleme, `.ics` ders programı aktarımı ve formül enjeksiyonuna karşı korumalı UTF-8 BOM **Excel/CSV** dışa aktarım.
 
-> Tüm modüllerin ayrıntılı listesi için [uni.md](uni.md) dosyasına bakabilirsiniz.
-
 ---
 
 ## Hızlı Başlangıç
@@ -84,4 +82,3 @@ python3 test_api.py
 - `bildirim_kanali.py` — HMAC-SHA256 şifreli gerçek SMTP E-posta ve SMS webhook motoru
 - `schema.py`, `seed.py`, `portraits.py` — SQLite şeması, otomatik migrasyon, örnek veri ve biyometrik SVG portre üretici
 - `static/` — `index.html`, `style.css`, `app.js`, `extra_pages.js`, `avatars/*.svg`
-- `uni.md` — Yenilikçi özellikler ve kampüs ekosistemi rehberi
