@@ -775,10 +775,24 @@ def sinav_sonuclari(ctx):
                           WHERE k.ogrenci_id=? AND k.donem_id=? ORDER BY d.kod""", (ctx.sid, dn["id"]))
         if not dersler:
             continue
+        b_bugun = bugun()
         for d in dersler:
-            d["sinavlar"] = q(c, """SELECT s.id, s.tur, s.tarih, s.agirlik, s.ortalama, r.puan FROM sinavlar s
-                                    LEFT JOIN sinav_sonuclari r ON r.sinav_id=s.id AND r.ogrenci_id=?
-                                    WHERE s.ders_id=? AND s.donem_id=? ORDER BY s.agirlik""", (ctx.sid, d["id"], dn["id"]))
+            sinavlar = q(c, """SELECT s.id, s.tur, s.tarih, s.agirlik, s.ortalama, r.puan, r.giris_tarihi FROM sinavlar s
+                               LEFT JOIN sinav_sonuclari r ON r.sinav_id=s.id AND r.ogrenci_id=?
+                               WHERE s.ders_id=? AND s.donem_id=? ORDER BY s.agirlik""", (ctx.sid, d["id"], dn["id"]))
+            for sv in sinavlar:
+                if sv["puan"] is not None:
+                    ref_str = sv["giris_tarihi"] or (b_bugun.isoformat() if dn["aktif"] else sv["tarih"])
+                    try:
+                        gecen = (b_bugun - date.fromisoformat(ref_str[:10])).days
+                    except ValueError:
+                        gecen = 999
+                    sv["itiraz_acik"] = 0 <= gecen <= 5
+                    sv["itiraz_kalan_gun"] = max(0, 5 - gecen) if sv["itiraz_acik"] else 0
+                else:
+                    sv["itiraz_acik"] = False
+                    sv["itiraz_kalan_gun"] = 0
+            d["sinavlar"] = sinavlar
         cikti.append({"donem": dn["ad"], "aktif": bool(dn["aktif"]), "dersler": dersler})
     return cikti
 
@@ -1319,12 +1333,15 @@ def personel_not_kaydet(ctx):
         ozel = str(s.get("ozel_harf") or "").strip().upper()
         if ozel and ozel not in OZEL_HARFLER:
             raise ApiError(400, f"Geçersiz özel harf notu: {ozel}")
+        bugun_str = bugun().isoformat()
         for sid_, val in ((vize["id"], vp), (final["id"], fp)):
             if val is None:
                 c.execute("DELETE FROM sinav_sonuclari WHERE sinav_id=? AND ogrenci_id=?", (sid_, oid))
             else:
-                c.execute("""INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan) VALUES (?,?,?)
-                             ON CONFLICT(sinav_id,ogrenci_id) DO UPDATE SET puan=excluded.puan""", (sid_, oid, val))
+                c.execute("""INSERT INTO sinav_sonuclari (sinav_id,ogrenci_id,puan,giris_tarihi) VALUES (?,?,?,?)
+                             ON CONFLICT(sinav_id,ogrenci_id) DO UPDATE SET puan=excluded.puan,
+                             giris_tarihi=CASE WHEN sinav_sonuclari.puan IS NOT excluded.puan OR sinav_sonuclari.giris_tarihi IS NULL THEN excluded.giris_tarihi ELSE sinav_sonuclari.giris_tarihi END""",
+                          (sid_, oid, val, bugun_str))
         eski_k = q1(c, "SELECT puan, harf FROM kayitlar WHERE ogrenci_id=? AND ders_id=? AND donem_id=?", (oid, did, dn["id"]))
         if ozel:
             yeni_puan = 0.0 if ozel in ("DZ", "KP") else None

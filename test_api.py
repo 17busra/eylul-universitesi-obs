@@ -288,15 +288,26 @@ kontrol("Yüklenen staj defteri indirilebilir", s == 200 and st_pdf.startswith(b
 s, pst = istek(f"/api/personel/stajlar/{st_id}", "PUT", {"durum": "Onaylandı", "komisyon_notu": "Staj yeri uygundur."}, pt)
 kontrol("Danışman staj başvurusunu onaylar", s == 200 and any(x["id"] == st_id and x["durum"] == "Onaylandı" for x in pst))
 
-# 6) Not itirazı + hocanın kabul edip puanı otomatik güncellemesi
+# 6) Not itirazı (ilk 5 gün kuralı) + hocanın kabul edip puanı otomatik güncellemesi
 s, ss = istek("/api/sinav-sonuclari", token=t)
+eski_sinav = [sv for dn in ss if not dn["aktif"] for d in dn["dersler"] for sv in d["sinavlar"] if sv["puan"] is not None][0]
+s, _ = istek("/api/not-itirazlari", "POST", {"sinav_id": eski_sinav["id"], "talep_turu": "Maddi Hata İtirazı", "aciklama": "Süresi geçmiş sınav"}, t)
+kontrol("5 günü geçen sınav notuna itiraz reddedilir (400)", s == 400)
 bil301_ders = [d for dn in ss for d in dn["dersler"] if d["kod"] == "BIL301"][0]
 bil301_vize = [sv for sv in bil301_ders["sinavlar"] if sv["tur"] == "Vize"][0]
 s, it_l = istek("/api/not-itirazlari", "POST", {"sinav_id": bil301_vize["id"], "talep_turu": "Maddi Hata İtirazı", "aciklama": "3. soru puan toplama kontrolü rica ederim."}, t)
-kontrol("Öğrenci not itiraz talebi açar", s == 200 and it_l[0]["kod"] == "BIL301")
+kontrol("Öğrenci ilk 5 gün içinde not itiraz talebi açar", s == 200 and it_l[0]["kod"] == "BIL301")
 it_id = it_l[0]["id"]
 s, pit = istek(f"/api/personel/itirazlar/{it_id}", "PUT", {"durum": "Kabul Edildi", "yeni_puan": 92, "yanit": "Puan 92 olarak düzeltildi."}, pt)
 kontrol("Hoca itirazı kabul eder ve puanı günceller", s == 200 and any(x["id"] == it_id and x["yeni_puan"] == 92 for x in pit))
+
+# Tekil bildirim okundu (tüm cihazlarda senkron kalır)
+s, b_pre = istek("/api/duyurular", token=t)
+okunmamis_b = [b for b in b_pre["bildirimler"] if not b["okundu"]]
+if okunmamis_b:
+    s, tek_ok = istek(f"/api/bildirimler/{okunmamis_b[0]['id']}/okundu", "POST", {}, t)
+    s2, b_post = istek("/api/duyurular", token=t)
+    kontrol("Tekil bildirim okununca sunucuda kalıcı okundu işlenir", s == 200 and s2 == 200 and b_post["okunmamis"] == tek_ok["okunmamis"])
 
 # 7) Akademisyen ders analitiği + RBAC
 s, an = istek("/api/personel/analitik", token=pt)

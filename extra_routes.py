@@ -83,6 +83,13 @@ def bagla(ns):
         ctx.conn.commit()
         return {"tamam": True, "okunmamis": 0}
 
+    @route("POST", r"/api/bildirimler/(\d+)/okundu")
+    def ogr_bildirim_tek_okundu(ctx, bid):
+        ctx.conn.execute("UPDATE bildirimler SET okundu=1 WHERE id=? AND ogrenci_id=?", (bid, ctx.sid))
+        ctx.conn.commit()
+        kalan = q1(ctx.conn, "SELECT COUNT(*) AS n FROM bildirimler WHERE ogrenci_id=? AND okundu=0", (ctx.sid,))["n"]
+        return {"tamam": True, "okunmamis": kalan}
+
     @route("GET", "/api/personel/duyurular", auth="personel")
     def pers_duyurular(ctx):
         c = ctx.conn
@@ -572,11 +579,23 @@ def bagla(ns):
         gerekli(b, "sinav_id", "talep_turu", "aciklama")
         if b["talep_turu"] not in ("Maddi Hata İtirazı", "Bütünleme Talebi"):
             raise ApiError(400, "Geçersiz talep türü.")
-        sv = q1(c, """SELECT s.id, s.ders_id, s.donem_id FROM sinavlar s
+        sv = q1(c, """SELECT s.id, s.ders_id, s.donem_id, s.tarih, dn.aktif, r.puan, r.giris_tarihi
+                      FROM sinavlar s
+                      JOIN donemler dn ON dn.id=s.donem_id
                       JOIN kayitlar k ON k.ders_id=s.ders_id AND k.donem_id=s.donem_id AND k.ogrenci_id=?
-                      WHERE s.id=?""", (sid, int(b["sinav_id"])))
+                      LEFT JOIN sinav_sonuclari r ON r.sinav_id=s.id AND r.ogrenci_id=?
+                      WHERE s.id=?""", (sid, sid, int(b["sinav_id"])))
         if not sv:
             raise ApiError(404, "Sınav kaydı bulunamadı.")
+        if sv["puan"] is None:
+            raise ApiError(400, "Henüz notu girilmemiş bir sınava itiraz edilemez.")
+        ref_str = sv["giris_tarihi"] or (bugun().isoformat() if sv["aktif"] else sv["tarih"])
+        try:
+            gecen = (bugun() - datetime.fromisoformat(ref_str[:10]).date()).days
+        except ValueError:
+            gecen = 999
+        if gecen > 5 or gecen < 0:
+            raise ApiError(400, "Not itirazı yalnızca sınav notunun sisteme girildiği ilk 5 gün içinde yapılabilir (itiraz süresi dolmuştur).")
         if q1(c, "SELECT 1 FROM not_itirazlari WHERE ogrenci_id=? AND sinav_id=? AND durum='İnceleniyor'", (sid, sv["id"])):
             raise ApiError(400, "Bu sınav için incelemede olan bir talebiniz zaten var.")
         c.execute(

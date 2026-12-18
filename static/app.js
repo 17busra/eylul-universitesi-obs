@@ -266,7 +266,7 @@ function girisEkrani(varsayilanRol = 'ogrenci') {
       </form>
       <div class="demo-box">${ogr
         ? `<b>Demo öğrenci:</b> Öğrenci No <b>20230001</b> · Şifre <b>ogrenci123</b><br>(20230001 – 20230034 arası tüm numaralar aynı şifreyle çalışır)`
-        : `<b>Rektör (tam yetki):</b> <b>rektor</b> / <b>rektor123</b><br><b>Güvenlik:</b> <b>guvenlik</b> / <b>guvenlik123</b><br><b>Hocalar:</b> <b>hoca</b> (BIL301), <b>aral</b> (BIL305), <b>yazgan</b> (BIL307) · şifre <b>hoca123</b>`}</div>
+        : `<b>Rektör:</b> <b>rektor</b> / <b>rektor123</b><br><b>Güvenlik:</b> <b>guvenlik</b> / <b>guvenlik123</b><br><b>Hocalar:</b> <b>hoca</b> (BIL301), <b>aral</b> (BIL305), <b>yazgan</b> (BIL307) · şifre <b>hoca123</b>`}</div>
     </div></div>`;
     $$('.login-tab').forEach(b => b.onclick = () => { aktifRol = b.dataset.rol; ciz(); });
     $('#giris').addEventListener('submit', async e => {
@@ -363,7 +363,7 @@ function iskelet() {
   <div class="app ${kapali ? 'collapsed' : ''}" id="appShell" style="--side-w:${kayitliW}px">
     <div class="sidebar-backdrop" id="sideBackdrop"></div>
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="mark">E</div><div><div class="t1">Eylül Üniversitesi</div><div class="t2">${pers ? (yon ? 'Rektörlük Paneli · Tam Yetki' : (guv ? 'Kampüs Güvenlik Paneli' : 'Akademisyen Paneli')) : 'Öğrenci Portalı'}</div></div><button type="button" class="side-close-mobile" id="sideCloseMobile" title="Yan paneli kapat" aria-label="Yan paneli kapat">${ic('x')}</button></div>
+      <div class="brand"><div class="mark">E</div><div><div class="t1">Eylül Üniversitesi</div><div class="t2">${pers ? (yon ? 'Rektörlük Paneli' : (guv ? 'Kampüs Güvenlik Paneli' : 'Akademisyen Paneli')) : 'Öğrenci Portalı'}</div></div><button type="button" class="side-close-mobile" id="sideCloseMobile" title="Yan paneli kapat" aria-label="Yan paneli kapat">${ic('x')}</button></div>
       <nav class="nav">${menu.map(([g, items]) => `<div class="nav-group">${g ? `<h5>${g}</h5>` : ''}${items.map(([id, ik, t]) =>
         `<a href="#/${id}" data-id="${id}"><span class="ic">${ic(ik)}</span>${t}</a>`).join('')}</div>`).join('')}</nav>
       <div class="side-resizer" id="sideResizer" title="Genişliği ayarlamak için sürükleyin (sıfırlamak için çift tıklayın)"></div>
@@ -609,16 +609,35 @@ pages.ana = async el => {
           <td class="center">${badge(i.durum, 'ok')}</td>
         </tr>`).join('')}</tbody></table></div>` : empty('mail', 'Henüz E-posta veya SMS kaydı bulunmuyor.'))}`;
     $$('[data-ds]', kutu).forEach(b => b.onclick = () => { sekme = b.dataset.ds; duyuruCiz(); });
-    $$('[data-duy-idx]', kutu).forEach(el_ => el_.onclick = () => {
+    $$('[data-duy-idx]', kutu).forEach(el_ => el_.onclick = async () => {
       const x = duy.duyurular[+el_.dataset.duyIdx];
+      const esles = duy.bildirimler.find(b => !b.okundu && b.baslik === x.baslik);
+      if (esles) {
+        esles.okundu = 1;
+        try {
+          const r = await api(`/api/bildirimler/${esles.id}/okundu`, { method: 'POST' });
+          duy.okunmamis = r.okunmamis;
+          bildirimRozetGuncelle(duy.okunmamis);
+          duyuruCiz();
+        } catch { /* yoksay */ }
+      }
       bildirimDetayAc({
         baslik: x.baslik, metin: x.icerik, tarihStr: tarihSaat(x.tarih),
         rozetHtml: (x.kapsam === 'genel' ? badge('Genel Duyuru', 'rose') : badge(x.ders_kod || 'Ders', 'info')) + (x.mail_gonderildi ? badge('E-posta', 'ok') : '') + (x.sms_gonderildi ? badge('SMS', 'ok') : ''),
         altBilgi: `${x.gonderen_unvan || ''} ${x.gonderen_ad || ''}${x.ders_adi ? ' · ' + x.ders_adi : ''}`.trim(),
       });
     });
-    $$('[data-bild-idx]', kutu).forEach(el_ => el_.onclick = () => {
+    $$('[data-bild-idx]', kutu).forEach(el_ => el_.onclick = async () => {
       const b = duy.bildirimler[+el_.dataset.bildIdx];
+      if (!b.okundu) {
+        b.okundu = 1;
+        try {
+          const r = await api(`/api/bildirimler/${b.id}/okundu`, { method: 'POST' });
+          duy.okunmamis = r.okunmamis;
+          bildirimRozetGuncelle(duy.okunmamis);
+          duyuruCiz();
+        } catch { /* yoksay */ }
+      }
       bildirimDetayAc({
         baslik: b.baslik, metin: b.mesaj || b.icerik || '', tarihStr: tarihSaat(b.tarih),
         rozetHtml: badge(b.tur.toUpperCase(), 'info') + (b.kanal ? badge(b.kanal, 'grey') : ''),
@@ -862,7 +881,9 @@ pages['sinav-sonuclari'] = async el => {
         const v = x.sinavlar.find(s => s.tur === 'Vize'), f = x.sinavlar.find(s => s.tur === 'Final');
         const hucre = s => s && s.puan !== null
           ? `<div class="row-actions"><span><b>${s.puan}</b> <span class="small muted">(ort. ${sayi(s.ortalama, 1)})</span></span>
-             <button type="button" class="btn ghost sm" style="padding:3px 9px;font-size:11.5px" data-itiraz="${s.id}" data-etiket="${esc(x.kod + ' ' + s.tur + ' (' + s.puan + ')')}">İtiraz / Büt</button></div>`
+             ${s.itiraz_acik
+               ? `<button type="button" class="btn ghost sm" style="padding:3px 9px;font-size:11.5px" title="Not girişinden itibaren ilk 5 gün içinde itiraz edilebilir (Kalan: ${s.itiraz_kalan_gun} gün)" data-itiraz="${s.id}" data-etiket="${esc(x.kod + ' ' + s.tur + ' (' + s.puan + ')')}">İtiraz / Büt</button>`
+               : `<span class="small muted" style="font-size:11px">İtiraz süresi doldu (5 gün)</span>`}</div>`
           : `<span class="muted small">Açıklanmadı${s ? ' · ' + tarihKisa(s.tarih) : ''}</span>`;
         return `<tr><td><b>${esc(x.kod)}</b> ${esc(x.ad)}</td><td class="center">${x.akts}</td><td>${hucre(v)}</td><td>${hucre(f)}</td><td class="center">${x.puan !== null ? '<b>' + sayi(x.puan, 1) + '</b>' : '—'}</td><td class="center">${x.harf ? grade(x.harf) : badge('Bekleniyor', 'grey')}</td></tr>`;
       }).join('')}</tbody></table></div></div>`).join('<div style="height:20px"></div>')
@@ -1391,7 +1412,7 @@ pPages['p-bilgilerim'] = async el => {
     <div class="id-photo-box"><img class="id-photo" src="${esc(p.foto)}" alt="${esc(p.ad_soyad)}"><span class="id-tag">Kurum Kimlik Fotoğrafı</span></div>
     <div><h2>${esc(p.ad_soyad)}</h2>
       <div class="muted">${esc(p.unvan)}</div>
-      <div style="margin-top:8px">${badge(yon ? 'Rektör (Tam Yetki)' : (p.rol === 'guvenlik' ? 'Kampüs Güvenlik' : 'Akademisyen'), yon ? 'rose' : 'info')} ${badge('Kullanıcı: ' + p.kullanici_adi, 'grey')}</div>
+      <div style="margin-top:8px">${badge(yon ? 'Rektör' : (p.rol === 'guvenlik' ? 'Kampüs Güvenlik' : 'Akademisyen'), yon ? 'rose' : 'info')} ${badge('Kullanıcı: ' + p.kullanici_adi, 'grey')}</div>
     </div></div></div>
   <div class="grid g2" style="margin-top:20px">
     <div class="card"><h3>${ic('book')} Yetkili Dersler (${p.yetkili_dersler.length})</h3>
