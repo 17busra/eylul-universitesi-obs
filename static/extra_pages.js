@@ -1009,7 +1009,7 @@
             const imzali = b.durum === 'Geçerli (E-İmzalı)';
             return `<tr>
               <td><div class="stu-cell">${ogrFotoBtn(b.ogrenci_id, b.foto, b.ad + ' ' + b.soyad)}<div><b>${esc(b.ad)} ${esc(b.soyad)}</b><div class="small muted">${esc(b.ogrenci_no)}</div></div></div></td>
-              <td><b>${esc(b.belge_turu)}</b>${b.aciklama ? `<div class="small muted">${esc(b.aciklama)}</div>` : ''}${b.imza_ozeti ? `<div class="small muted" style="font-family:ui-monospace,monospace">${esc(b.imza_ozeti)}</div>` : ''}</td>
+              <td><b>${esc(b.belge_turu)}</b>${b.aciklama ? `<div class="small muted">${esc(b.aciklama)}</div>` : ''}${b.imza_ozeti ? `<div class="small muted" style="font-family:ui-monospace,monospace;word-break:break-all;font-size:11px">${esc(b.imza_ozeti)}</div>` : ''}</td>
               <td class="small" style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(b.dogrulama_kodu)}</td>
               <td class="small muted" style="white-space:nowrap">${tarihSaat(b.tarih)}${b.gecerlilik_tarihi ? '<br>' + tarihKisa(b.gecerlilik_tarihi) : ''}</td>
               <td class="center">${imzali ? badge(b.durum, 'ok') : durumBadge(b.durum)}</td>
