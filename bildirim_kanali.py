@@ -8,13 +8,77 @@ Toplu gönderimler (tüm öğrencilere duyuru, toplu not girişi vb.) arka plan 
 tek bir SMTP oturumu üzerinden her öğrencinin `ogrenciler.eposta` ve `ogrenciler.telefon`
 bilgisine gerçek gönderim yapar ve her kaydın durumunu `iletim_kayitlari` tablosunda günceller.
 """
+import base64
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import smtplib
 import threading
 import time
 import urllib.request
 from email.message import EmailMessage
+
+SIFRE_ONEKI = "enc:v1:"
+_ANAHTAR_DOSYASI = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".obs_secret")
+
+
+def _ana_anahtar():
+    """Ana anahtar: OBS_SECRET_KEY ortam değişkeni, yoksa .obs_secret dosyası (ilk kullanımda üretilir, 0600)."""
+    env = (os.environ.get("OBS_SECRET_KEY") or "").strip()
+    if env:
+        return hashlib.sha256(env.encode("utf-8")).digest()
+    if not os.path.isfile(_ANAHTAR_DOSYASI):
+        with open(_ANAHTAR_DOSYASI, "wb") as f:
+            f.write(secrets.token_bytes(32))
+        try:
+            os.chmod(_ANAHTAR_DOSYASI, 0o600)
+        except OSError:
+            pass
+    with open(_ANAHTAR_DOSYASI, "rb") as f:
+        return hashlib.sha256(f.read()).digest()
+
+
+def _akis(anahtar, nonce, uzunluk):
+    cikti = b""
+    sayac = 0
+    while len(cikti) < uzunluk:
+        cikti += hmac.new(anahtar, nonce + sayac.to_bytes(4, "big"), hashlib.sha256).digest()
+        sayac += 1
+    return cikti[:uzunluk]
+
+
+def sifrele(metin):
+    """Gizli değeri (SMTP şifresi, SMS anahtarı) doğrulamalı olarak şifreler (HMAC-SHA256 akış + HMAC etiketi)."""
+    if not metin:
+        return ""
+    ana = _ana_anahtar()
+    k_enc = hmac.new(ana, b"obs-enc", hashlib.sha256).digest()
+    k_mac = hmac.new(ana, b"obs-mac", hashlib.sha256).digest()
+    ham = metin.encode("utf-8")
+    nonce = secrets.token_bytes(16)
+    sifreli = bytes(a ^ b for a, b in zip(ham, _akis(k_enc, nonce, len(ham))))
+    etiket = hmac.new(k_mac, nonce + sifreli, hashlib.sha256).digest()
+    return SIFRE_ONEKI + base64.urlsafe_b64encode(nonce + sifreli + etiket).decode("ascii")
+
+
+def coz(deger):
+    """Şifreli değeri çözer; önek yoksa (eski düz metin kayıt) olduğu gibi döner; bozuksa boş döner."""
+    if not deger or not deger.startswith(SIFRE_ONEKI):
+        return deger or ""
+    try:
+        veri = base64.urlsafe_b64decode(deger[len(SIFRE_ONEKI):].encode("ascii"))
+        nonce, sifreli, etiket = veri[:16], veri[16:-32], veri[-32:]
+        ana = _ana_anahtar()
+        k_enc = hmac.new(ana, b"obs-enc", hashlib.sha256).digest()
+        k_mac = hmac.new(ana, b"obs-mac", hashlib.sha256).digest()
+        beklenen = hmac.new(k_mac, nonce + sifreli, hashlib.sha256).digest()
+        if not hmac.compare_digest(etiket, beklenen):
+            return ""
+        return bytes(a ^ b for a, b in zip(sifreli, _akis(k_enc, nonce, len(sifreli)))).decode("utf-8")
+    except Exception:
+        return ""
 
 
 def dotenv_yukle(yol):
@@ -53,11 +117,11 @@ def ayar_oku(conn=None):
         "smtp_host": al("kanal_smtp_host", "OBS_SMTP_HOST"),
         "smtp_port": int(al("kanal_smtp_port", "OBS_SMTP_PORT", "587") or 587),
         "smtp_user": al("kanal_smtp_user", "OBS_SMTP_USER"),
-        "smtp_pass": al("kanal_smtp_pass", "OBS_SMTP_PASS"),
+        "smtp_pass": coz(al("kanal_smtp_pass", "OBS_SMTP_PASS")),
         "smtp_from": al("kanal_smtp_from", "OBS_SMTP_FROM"),
         "smtp_tls": al("kanal_smtp_tls", "OBS_SMTP_TLS", "1") != "0",
         "sms_url": al("kanal_sms_url", "OBS_SMS_WEBHOOK_URL"),
-        "sms_key": al("kanal_sms_key", "OBS_SMS_API_KEY"),
+        "sms_key": coz(al("kanal_sms_key", "OBS_SMS_API_KEY")),
     }
 
 

@@ -125,9 +125,9 @@ def bagla(ns):
             ("kanal_sms_url", temiz(b.get("sms_url"), 300) or ""),
         ]
         if b.get("smtp_pass") not in (None, ""):
-            harita.append(("kanal_smtp_pass", str(b.get("smtp_pass"))[:200]))
+            harita.append(("kanal_smtp_pass", bildirim_kanali.sifrele(str(b.get("smtp_pass"))[:200])))
         if b.get("sms_key") not in (None, ""):
-            harita.append(("kanal_sms_key", str(b.get("sms_key"))[:200]))
+            harita.append(("kanal_sms_key", bildirim_kanali.sifrele(str(b.get("sms_key"))[:200])))
         for k, v in harita:
             c.execute("INSERT INTO sistem_ayarlari (anahtar, deger) VALUES (?,?) ON CONFLICT(anahtar) DO UPDATE SET deger=excluded.deger", (k, v))
         c.commit()
