@@ -3,7 +3,7 @@
 
 (() => {
   const {
-    $, $$, esc, ic, tarih, tarihKisa, tarihSaat, sayi, GUNLER,
+    $, $$, esc, ic, money, tarih, tarihKisa, tarihSaat, sayi, GUNLER,
     badge, durumBadge, grade, empty, ogrFotoBtn, dersSecenek,
     api, apiIndir, toast, modal, formVeri, guvenli,
     bildirimRozetGuncelle, bildirimDetayAc, pages, pPages, baslat,
@@ -798,11 +798,24 @@
             </div>
           </div>
         </div>
-        <div class="grid g3" style="margin-bottom:20px">
+        <div class="grid g4" style="margin-bottom:20px">
           <div class="card stat"><div class="ic-wrap" style="background:var(--rose-soft)">${ic('qr')}</div><div><div class="val">${d.gunluk_toplam}</div><div class="lbl">Günlük Toplam Geçiş</div></div></div>
           <div class="card stat"><div class="ic-wrap" style="background:var(--mint)">${ic('checkCircle')}</div><div><div class="val">${d.gunluk_standart}</div><div class="lbl">Standart Turnike Geçişi</div></div></div>
           <div class="card stat"><div class="ic-wrap" style="background:var(--amber)">${ic('shield')}</div><div><div class="val">${d.gunluk_acil}</div><div class="lbl">Güvenlik Onaylı Acil Geçiş</div></div></div>
+          <div class="card stat"><div class="ic-wrap" style="background:var(--red-soft)">${ic('alert')}</div><div><div class="val">${(d.gunluk_sos || []).length}</div><div class="lbl">Günlük SOS Çağrısı</div></div></div>
         </div>
+        ${(d.gunluk_sos || []).length ? `<div class="card" style="margin-bottom:20px">
+          <div class="card-head"><h3>${ic('alert')} ${tarih(secTarih)} — Acil Yardım (SOS) Raporu</h3>${badge(d.gunluk_sos.length + ' çağrı', 'bad')}</div>
+          <div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Konum</th><th>Açıklama</th><th>Müdahale</th><th>Durum</th></tr></thead><tbody>
+            ${d.gunluk_sos.map(s => `<tr>
+              <td><div class="stu-cell">${ogrFotoBtn(s.ogrenci_id, s.foto, s.ad + ' ' + s.soyad)}<div><b>${esc(s.ad)} ${esc(s.soyad)}</b><div class="small muted">${esc(s.ogrenci_no)} · ${tarihSaat(s.tarih)}</div></div></div></td>
+              <td><b>${esc(s.konum)}</b></td>
+              <td class="small">${esc(s.aciklama)}</td>
+              <td class="small">${esc(s.mudahale_eden || 'Bekleniyor')}${s.mudahale_notu ? '<div class="muted">' + esc(s.mudahale_notu) + '</div>' : ''}</td>
+              <td>${durumBadge(s.durum)}</td>
+            </tr>`).join('')}
+          </tbody></table></div>
+        </div>` : ''}
         <div class="card">
           <div class="card-head"><h3>${ic('clock')} ${tarih(secTarih)} — Gün Sonu Turnike ve Acil Geçiş Kayıtları</h3>${badge(d.gunluk_hareketler.length + ' kayıt', 'info')}</div>
           ${d.gunluk_hareketler.length ? `<div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Geçiş Türü</th><th>İşlemi Yapan</th><th>Saat</th><th>Açıklama</th></tr></thead><tbody>
@@ -821,8 +834,21 @@
         return;
       }
 
-      // Güvenlik görevlisi ekranı: sade ve yalnızca Ad Soyad + Öğrenci No ile geçiş izni
+      // Güvenlik görevlisi ekranı: sade ve yalnızca Ad Soyad + Öğrenci No ile geçiş izni + SOS müdahale
+      const aktifSos = (d.sos_cagrilari || []).filter(s => s.durum === 'Aktif');
       el.innerHTML = `
+      ${(d.sos_cagrilari || []).length ? `<div class="card" style="margin-bottom:20px;border-color:${aktifSos.length ? 'var(--red)' : 'var(--card-border)'}">
+        <div class="card-head"><h3>${ic('alert')} Kampüs Acil Yardım (SOS) Çağrıları</h3>${badge(aktifSos.length + ' aktif', aktifSos.length ? 'bad' : 'ok')}</div>
+        <div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Konum</th><th>Açıklama</th><th>Durum</th><th class="right">İşlem</th></tr></thead><tbody>
+          ${d.sos_cagrilari.map(s => `<tr>
+            <td><b>${esc(s.ad)} ${esc(s.soyad)}</b><div class="small muted">${esc(s.ogrenci_no)} · ${tarihSaat(s.tarih)}</div></td>
+            <td><b>${esc(s.konum)}</b></td>
+            <td class="small">${esc(s.aciklama)}${s.mudahale_notu ? '<div class="muted">' + esc(s.mudahale_notu) + '</div>' : ''}</td>
+            <td>${durumBadge(s.durum)}</td>
+            <td class="right">${s.durum === 'Aktif' ? `<button type="button" class="btn sm" data-sos="${s.id}" data-konum="${esc(s.konum)}">Müdahale Edildi</button>` : '<span class="small muted">Tamamlandı</span>'}</td>
+          </tr>`).join('')}
+        </tbody></table></div>
+      </div>` : ''}
       <div class="grid g2" style="align-items:start">
         <div class="card">
           <div class="card-head"><h3>${ic('shield')} Turnike Geçiş İşlemi</h3></div>
@@ -861,6 +887,15 @@
           </tbody></table></div>` : empty('qr', 'Bugün henüz turnike geçişi bulunmuyor.')}
         </div>
       </div>`;
+
+      $$('[data-sos]', el).forEach(b => b.onclick = () => guvenli(async () => {
+        await api('/api/personel/guvenlik/sos/' + b.dataset.sos, {
+          method: 'PUT',
+          body: { durum: 'Müdahale Edildi', mudahale_notu: `${b.dataset.konum} konumuna güvenlik ekibi yönlendirildi ve destek sağlandı.` },
+        });
+        toast('SOS çağrısına müdahale kaydedildi.');
+        await yukle();
+      }, b));
 
       const gSec = $('#gerekceSecim', el), dAlan = $('#digerAlan', el), dIn = $('#digerInput', el);
       gSec.onchange = () => {
@@ -1050,9 +1085,9 @@
     await yukle();
   };
 
-  // ================================================================ 13. ÖĞRENCİ — AKADEMİK TAKVİM, YEMEKHANE & RİNG SAATLERİ
+  // ================================================================ 13. ÖĞRENCİ — AKADEMİK TAKVİM, YEMEKHANE (BAKİYE + TURNİKE) & RİNG SAATLERİ
   pages['kampus-yasam'] = async el => {
-    const d = await api('/api/kampus-yasam');
+    let [d, yb] = await Promise.all([api('/api/kampus-yasam'), api('/api/yemekhane')]);
     let sekme = 'takvim';
     const katRenk = { 'Sınav': 'bad', 'Kayıt': 'warn', 'Ders': 'info', 'Etkinlik': 'ok' };
 
@@ -1060,7 +1095,7 @@
       el.innerHTML = `
       <div class="chips" style="margin-bottom:18px">
         <button type="button" class="chip ${sekme === 'takvim' ? 'active' : ''}" data-ks="takvim">Akademik Takvim (${d.takvim.length})</button>
-        <button type="button" class="chip ${sekme === 'yemek' ? 'active' : ''}" data-ks="yemek">Yemekhane Menüsü (${d.yemekhane.length})</button>
+        <button type="button" class="chip ${sekme === 'yemek' ? 'active' : ''}" data-ks="yemek">Yemekhane & Bakiye (${money(yb.bakiye)})</button>
         <button type="button" class="chip ${sekme === 'ring' ? 'active' : ''}" data-ks="ring">Kampüs Ring Saatleri (${d.ringler.length})</button>
       </div>
       ${sekme === 'takvim' ? `
@@ -1075,6 +1110,48 @@
           </div>`).join('')}</div>
         </div>
       ` : sekme === 'yemek' ? `
+        <div class="grid g2" style="align-items:start;margin-bottom:20px">
+          <div class="card">
+            <div class="card-head"><h3>${ic('wallet')} Yemekhane Kart Bakiyesi</h3>${badge('Öğün: ' + money(yb.ogun_ucreti), 'info')}</div>
+            <div style="font-size:32px;font-family:var(--font-head);font-weight:700;color:var(--rose-dark);margin-bottom:12px">${money(yb.bakiye)}</div>
+            <div class="chips" style="margin-bottom:12px">
+              ${[50, 100, 250, 500].map(t => `<button type="button" class="chip" data-hizli="${t}">+${t} ₺</button>`).join('')}
+            </div>
+            <form id="ybForm" style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="number" name="tutar" id="ybTutar" min="10" max="5000" step="5" value="100" required style="flex:1;min-width:130px" placeholder="Tutar (₺)">
+              <button class="btn sm">${ic('plus')} Bakiye Yükle</button>
+            </form>
+            <div class="small muted" style="margin-top:8px">Yüklenen tutar anında yemekhane turnike bakiyenize yansır.</div>
+          </div>
+
+          <div class="card" style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+            <div style="flex:1;min-width:180px">
+              <h3 style="margin:0 0 6px">${ic('qr')} Yemekhane Turnike Geçişi</h3>
+              <p class="small muted" style="margin:0 0 12px">Yemekhane turnikesinde karekodunuzu okuttuğunuzda <b>${money(yb.ogun_ucreti)}</b> bakiyenizden düşer ve karekodunuz tek kullanımlık olarak otomatik yenilenir.</p>
+              <button type="button" class="btn sm" id="yemTurnikeBtn">${ic('qr')} Turnikede Okut (${money(yb.ogun_ucreti)})</button>
+            </div>
+            <div class="qr-box" style="width:146px;padding:10px">
+              <div style="font-size:10px;font-weight:800;color:#46324d;margin-bottom:4px">YEMEKHANE QR</div>
+              ${qrSvg(yb.aktif_kod)}
+              <div class="qr-code-tag" style="font-size:10px">${esc(yb.aktif_kod)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-head"><h3>${ic('list')} Son Yemekhane Bakiye ve Turnike İşlemleri</h3>${badge(yb.islemler.length + ' işlem', 'grey')}</div>
+          ${yb.islemler.length ? `<div class="table-wrap"><table><thead><tr><th>İşlem</th><th>Açıklama</th><th>Tarih</th><th class="right">Tutar</th><th class="right">Kalan Bakiye</th></tr></thead><tbody>
+            ${yb.islemler.map(i => `<tr>
+              <td>${badge(i.tur, i.tutar >= 0 ? 'ok' : 'info')}</td>
+              <td class="small">${esc(i.aciklama)}</td>
+              <td class="small muted" style="white-space:nowrap">${tarihSaat(i.tarih)}</td>
+              <td class="right" style="font-weight:700;color:${i.tutar >= 0 ? 'var(--mint-dark)' : 'var(--rose-dark)'}">${i.tutar >= 0 ? '+' : ''}${money(i.tutar)}</td>
+              <td class="right"><b>${money(i.kalan_bakiye)}</b></td>
+            </tr>`).join('')}
+          </tbody></table></div>` : empty('wallet', 'Henüz yemekhane işlemi yok.')}
+        </div>
+
+        <h3 style="margin:0 0 12px">${ic('calendar')} Haftalık Yemekhane Menüsü</h3>
         <div class="grid g2">${d.yemekhane.map(y => `<div class="card">
           <div class="card-head"><h3 style="margin:0">${esc(y.gun_adi)}</h3>${badge(tarihKisa(y.tarih) + ' · ' + y.kalori + ' kcal', 'rose')}</div>
           <dl class="kv" style="margin:0">
@@ -1093,8 +1170,227 @@
         </div>`).join('')}</div>
       `}`;
       $$('[data-ks]', el).forEach(b => b.onclick = () => { sekme = b.dataset.ks; ciz(); });
+      $$('[data-hizli]', el).forEach(b => b.onclick = () => { $('#ybTutar', el).value = b.dataset.hizli; });
+      $('#ybForm', el)?.addEventListener('submit', e => {
+        e.preventDefault();
+        guvenli(async () => {
+          yb = await api('/api/yemekhane/yukle', { method: 'POST', body: { tutar: +$('#ybTutar', el).value } });
+          toast('Yemekhane bakiyeniz güncellendi.');
+          ciz();
+        });
+      });
+      $('#yemTurnikeBtn', el)?.addEventListener('click', e => guvenli(async () => {
+        yb = await api('/api/yemekhane/turnike', { method: 'POST', body: { kod: yb.aktif_kod } });
+        toast('Yemekhane turnike geçişi tamamlandı; bakiyenizden düşüldü ve karekod yenilendi.');
+        ciz();
+      }, e.currentTarget));
     };
     ciz();
+  };
+
+  // ================================================================ 14. ÖĞRENCİ — KAMPÜS SAĞLIK / REVİR & PDR
+  pages.saglik = async el => {
+    const yukle = async () => {
+      const d = await api('/api/saglik');
+      el.innerHTML = `<div class="grid g2" style="align-items:start;margin-bottom:20px">
+        <div class="card">
+          <h3>${ic('heart')} Revir & Psikolojik Danışmanlık (PDR) Randevusu</h3>
+          <form id="randForm"><div class="err hidden" id="re"></div>
+            <div class="field"><label>Sağlık Birimi</label>
+              <select name="birim">${d.birimler.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}</select>
+            </div>
+            <div class="row2">
+              <div class="field"><label>Tarih</label><input type="date" name="tarih" required value="2026-12-23"></div>
+              <div class="field"><label>Saat</label>
+                <select name="saat"><option>09:30</option><option>10:30</option><option>11:30</option><option>13:30</option><option>14:30</option><option>15:30</option></select>
+              </div>
+            </div>
+            <div class="field"><label>Kısa Not (isteğe bağlı)</label><input type="text" name="not_" maxlength="400" placeholder="Şikayet veya görüşme konusu..."></div>
+            <button class="btn sm">${ic('plus')} Randevu Al</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>${ic('upload')} Sağlık Raporu Yükle (Devamsızlığa Otomatik Aktarım)</h3>
+          <p class="small muted" style="margin-top:-6px">Yüklediğiniz sağlık raporu onaylandığında rapor tarih aralığındaki tüm ders yoklamalarınız otomatik olarak <b>Raporlu</b> işlenir.</p>
+          <form id="rapForm"><div class="err hidden" id="rpe"></div>
+            <div class="field"><label>Sağlık Kurumu / Hastane</label><input type="text" name="kurum" required maxlength="140" placeholder="Örn: Eylül Üniversitesi Kampüs Reviri"></div>
+            <div class="row2">
+              <div class="field"><label>Rapor Başlangıç</label><input type="date" name="baslangic" required value="2026-12-16"></div>
+              <div class="field"><label>Rapor Bitiş</label><input type="date" name="bitis" required value="2026-12-17"></div>
+            </div>
+            <div class="field"><label>Rapor Belgesi (PDF, PNG, JPG — opsiyonel)</label>
+              <div class="file-box"><input type="file" name="dosya" accept=".pdf,.png,.jpg,.jpeg,.docx"></div>
+            </div>
+            <div class="field"><label>Açıklama</label><input type="text" name="aciklama" maxlength="500" placeholder="Rapor özeti..."></div>
+            <button class="btn sm">${ic('send')} Raporu Onaya Gönder</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="card">
+          <div class="card-head"><h3>${ic('calendar')} Randevularım</h3>${badge(d.randevular.length + ' kayıt', 'rose')}</div>
+          ${d.randevular.length ? d.randevular.map(r => `<div class="list-item" style="align-items:flex-start">
+            <div style="flex:1"><b>${esc(r.birim)}</b> ${durumBadge(r.durum)}
+              <div class="small muted">${tarih(r.tarih)} · ${esc(r.saat)}</div>
+              ${r.not_ ? `<div class="small" style="margin-top:3px">${esc(r.not_)}</div>` : ''}
+            </div>
+            ${r.durum === 'Onaylandı' ? `<button type="button" class="btn ghost sm" data-riptal="${r.id}">İptal</button>` : ''}
+          </div>`).join('') : empty('heart', 'Henüz sağlık randevunuz yok.')}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>${ic('file')} Sağlık Raporlarım</h3>${badge(d.raporlar.length + ' rapor', 'info')}</div>
+          ${d.raporlar.length ? d.raporlar.map(r => `<div class="list-item" style="align-items:flex-start;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap">
+              <b>${esc(r.kurum)}</b> ${durumBadge(r.durum)}
+            </div>
+            <div class="small muted">${tarihKisa(r.baslangic)} – ${tarihKisa(r.bitis)}${r.aktarilan_ders ? ' · ' + r.aktarilan_ders + ' ders yoklaması Raporlu işlendi' : ''}</div>
+            ${r.aciklama ? `<div class="small">${esc(r.aciklama)}</div>` : ''}
+            ${r.yanit ? `<div class="small" style="padding:7px 11px;border-radius:10px;background:var(--lilac-soft);width:100%"><b>Sonuç:</b> ${esc(r.yanit)}</div>` : ''}
+            ${r.dosya_adi ? `<button type="button" class="btn soft sm" data-rdl="${r.id}">${ic('download')} ${esc(r.dosya_adi)}</button>` : ''}
+          </div>`).join('') : empty('file', 'Henüz yüklenmiş sağlık raporunuz yok.')}
+        </div>
+      </div>`;
+
+      $('#randForm', el).onsubmit = async e => {
+        e.preventDefault();
+        try { await api('/api/saglik/randevu', { method: 'POST', body: formVeri(e.target) }); toast('Sağlık randevunuz oluşturuldu.'); await yukle(); }
+        catch (err) { const h = $('#re', el); h.textContent = err.message; h.classList.remove('hidden'); }
+      };
+      $('#rapForm', el).onsubmit = async e => {
+        e.preventDefault();
+        try { await api('/api/saglik/rapor', { method: 'POST', body: new FormData(e.target) }); toast('Sağlık raporunuz incelemeye gönderildi.'); await yukle(); }
+        catch (err) { const h = $('#rpe', el); h.textContent = err.message; h.classList.remove('hidden'); }
+      };
+      $$('[data-riptal]', el).forEach(b => b.onclick = () => guvenli(async () => {
+        await api('/api/saglik/randevu/' + b.dataset.riptal, { method: 'DELETE' });
+        toast('Randevu iptal edildi.');
+        await yukle();
+      }, b));
+      $$('[data-rdl]', el).forEach(b => b.onclick = () => guvenli(() => apiIndir(`/api/saglik/rapor/${b.dataset.rdl}/dosya`, 'saglik_raporu.pdf'), b));
+    };
+    await yukle();
+  };
+
+  // ================================================================ 15. PERSONEL (REKTÖR) — SAĞLIK RAPORU ONAY & DEVAMSIZLIK AKTARIMI
+  pPages['p-saglik'] = async el => {
+    const yukle = async () => {
+      const d = await api('/api/personel/saglik');
+      const bek = d.raporlar.filter(x => x.durum === 'İnceleniyor').length;
+      el.innerHTML = `<div class="card" style="margin-bottom:20px">
+        <div class="card-head"><h3>${ic('heart')} Sağlık Raporları & Devamsızlığa Otomatik Aktarım</h3>${badge(bek + ' bekliyor', bek ? 'warn' : 'ok')}</div>
+        <p class="small muted" style="margin-top:-6px">Onaylanan sağlık raporları ilgili tarih aralığındaki öğrenci yoklamalarını otomatik olarak <b>Raporlu</b> durumuna günceller.</p>
+        ${d.raporlar.length ? d.raporlar.map(r => `<div class="list-item" style="align-items:flex-start">
+          ${ogrFotoBtn(r.ogrenci_id, r.foto, r.ad + ' ' + r.soyad, 'md')}
+          <div style="flex:1;min-width:0">
+            <div><b>${esc(r.ad)} ${esc(r.soyad)}</b> <span class="small muted">(${esc(r.ogrenci_no)})</span> · ${durumBadge(r.durum)}</div>
+            <div class="small muted">${esc(r.kurum)} · ${tarihKisa(r.baslangic)} – ${tarihKisa(r.bitis)}${r.aktarilan_ders ? ' · ' + r.aktarilan_ders + ' ders Raporlu aktarıldı' : ''}</div>
+            ${r.aciklama ? `<div class="small" style="margin-top:3px">${esc(r.aciklama)}</div>` : ''}
+            ${r.dosya_adi ? `<div style="margin-top:6px"><button type="button" class="btn soft sm" data-prdl="${r.id}">${ic('download')} ${esc(r.dosya_adi)}</button></div>` : ''}
+          </div>
+          ${r.durum === 'İnceleniyor' ? `<div class="row-actions">
+            <button type="button" class="btn sm" data-srk="${r.id}" data-dr="Onaylandı">Onayla (Yoklamaya Aktar)</button>
+            <button type="button" class="btn danger sm" data-srk="${r.id}" data-dr="Reddedildi">Reddet</button>
+          </div>` : ''}
+        </div>`).join('') : empty('heart', 'Sağlık raporu kaydı bulunmuyor.')}
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>${ic('calendar')} Revir & PDR Randevuları</h3>${badge(d.randevular.length + ' kayıt', 'info')}</div>
+        ${d.randevular.length ? `<div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Birim</th><th>Tarih / Saat</th><th>Durum</th></tr></thead><tbody>
+          ${d.randevular.map(r => `<tr>
+            <td><div class="stu-cell">${ogrFotoBtn(r.ogrenci_id, r.foto, r.ad + ' ' + r.soyad)}<div><b>${esc(r.ad)} ${esc(r.soyad)}</b><div class="small muted">${esc(r.ogrenci_no)}</div></div></div></td>
+            <td class="small"><b>${esc(r.birim)}</b>${r.not_ ? '<div class="muted">' + esc(r.not_) + '</div>' : ''}</td>
+            <td class="small muted" style="white-space:nowrap">${tarihKisa(r.tarih)} · ${esc(r.saat)}</td>
+            <td>${durumBadge(r.durum)}</td>
+          </tr>`).join('')}
+        </tbody></table></div>` : empty('calendar', 'Randevu kaydı yok.')}
+      </div>`;
+
+      $$('[data-prdl]', el).forEach(b => b.onclick = () => guvenli(() => apiIndir(`/api/personel/saglik/rapor/${b.dataset.prdl}/dosya`, 'saglik_raporu.pdf'), b));
+      $$('[data-srk]', el).forEach(b => b.onclick = () => guvenli(async () => {
+        await api('/api/personel/saglik/rapor/' + b.dataset.srk, { method: 'PUT', body: { durum: b.dataset.dr } });
+        toast(b.dataset.dr === 'Onaylandı' ? 'Rapor onaylandı ve yoklamalar otomatik Raporlu işlendi.' : 'Rapor reddedildi.');
+        await yukle();
+      }, b));
+    };
+    await yukle();
+  };
+
+  // ================================================================ 16. ÖĞRENCİ — ENGELSİZ KAMPÜS & ACİL YARDIM (SOS)
+  pages['engelsiz-sos'] = async el => {
+    const yukle = async () => {
+      const d = await api('/api/engelsiz-sos');
+      el.innerHTML = `<div class="grid g2" style="align-items:start;margin-bottom:20px">
+        <div class="card" style="border-color:var(--red)">
+          <div class="card-head"><h3 style="color:var(--red)">${ic('alert')} Tek Tuşla Acil Yardım (SOS)</h3>${badge('7/24 Güvenlik Hattı', 'bad')}</div>
+          <p class="small muted" style="margin-top:-6px">Kampüs içinde acil güvenlik veya sağlık desteğine ihtiyaç duyduğunuzda konumunuzu seçip tek tuşla kampüs güvenlik birimine çağrı gönderebilirsiniz.</p>
+          <form id="sosForm">
+            <div class="field"><label>Bulunduğunuz Konum</label>
+              <select name="konum">${d.konumlar.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>Kısa Açıklama (isteğe bağlı)</label>
+              <input type="text" name="aciklama" maxlength="300" placeholder="Örn: Acil sağlık desteği / tekerlekli sandalye yardımı">
+            </div>
+            <button class="btn danger block" style="padding:13px 18px;font-size:15px">${ic('alert')} ACİL YARDIM (SOS) GÖNDER</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>${ic('clock')} SOS Çağrı Geçmişim</h3>${badge(d.cagrilar.length + ' çağrı', 'grey')}</div>
+          ${d.cagrilar.length ? d.cagrilar.map(c => `<div class="list-item" style="align-items:flex-start;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap">
+              <b>${esc(c.konum)}</b> ${durumBadge(c.durum)}
+            </div>
+            <div class="small">${esc(c.aciklama)}</div>
+            <div class="small muted">${tarihSaat(c.tarih)}${c.mudahale_notu ? ' · ' + esc(c.mudahale_notu) : ''}</div>
+          </div>`).join('') : empty('shield', 'Aktif acil çağrınız bulunmuyor.')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>${ic('globe')} Engelsiz Kampüs — Erişilebilir Rota Haritası</h3>${badge('Rampa · Asansör · Kılavuz Yol', 'ok')}</div>
+        <div style="background:var(--rose-softer);border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:16px">
+          <svg viewBox="0 0 760 220" style="width:100%;height:auto;display:block" role="img" aria-label="Engelsiz Kampüs Rota Haritası">
+            <path d="M80 110 L230 60 L410 60 L580 110 L680 110" fill="none" stroke="var(--rose)" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"/>
+            <path d="M80 110 L230 165 L410 165 L580 110" fill="none" stroke="var(--mint-dark)" stroke-width="5" stroke-linecap="round"/>
+            ${[
+              [80, 110, 'Ana Kapı', 'Rampa + Ring'],
+              [230, 60, 'Rektörlük', 'Asansör'],
+              [410, 60, 'Mühendislik', 'Asansör + WC'],
+              [230, 165, 'Kampüs Reviri', '7/24 Acil'],
+              [410, 165, 'Kütüphane', 'Sesli Pano'],
+              [580, 110, 'Yemekhane', 'Düz Zemin'],
+              [680, 110, 'Yurtlar', 'Engelsiz Ring'],
+            ].map(([x, y, ad, alt]) => `<g>
+              <circle cx="${x}" cy="${y}" r="14" fill="var(--surface)" stroke="var(--rose)" stroke-width="4"/>
+              <text x="${x}" y="${y - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${ad}</text>
+              <text x="${x}" y="${y + 28}" text-anchor="middle" font-size="10.5" fill="var(--ink-soft)">${alt}</text>
+            </g>`).join('')}
+          </svg>
+        </div>
+        <div class="grid g2">
+          ${d.rotalar.map(r => `<div class="list-item" style="align-items:flex-start;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap">
+              <b>${esc(r.ad)}</b> ${badge(r.mesafe, 'info')}
+            </div>
+            <div class="small muted">${esc(r.ozellik)}</div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+
+      $('#sosForm', el).onsubmit = e => {
+        e.preventDefault();
+        guvenli(async () => {
+          await api('/api/sos', { method: 'POST', body: formVeri(e.target) });
+          toast('Acil yardım (SOS) çağrınız kampüs güvenlik birimine iletildi!');
+          await yukle();
+        });
+      };
+    };
+    await yukle();
   };
 
   // Uygulamayı tüm sayfalar kaydedildikten sonra başlat

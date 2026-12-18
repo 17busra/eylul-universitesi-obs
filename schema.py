@@ -219,6 +219,32 @@ CREATE TABLE IF NOT EXISTS ring_saatleri (
   id INTEGER PRIMARY KEY, hat_adi TEXT NOT NULL, guzergah TEXT NOT NULL,
   kalkis_saatleri TEXT NOT NULL, aralik TEXT NOT NULL, not_ TEXT
 );
+CREATE TABLE IF NOT EXISTS yemekhane_bakiye (
+  ogrenci_id INTEGER PRIMARY KEY REFERENCES ogrenciler(id) ON DELETE CASCADE,
+  bakiye REAL NOT NULL DEFAULT 0, son_guncelleme TEXT
+);
+CREATE TABLE IF NOT EXISTS yemekhane_islemler (
+  id INTEGER PRIMARY KEY, ogrenci_id INTEGER NOT NULL REFERENCES ogrenciler(id) ON DELETE CASCADE,
+  tur TEXT NOT NULL, tutar REAL NOT NULL, kalan_bakiye REAL NOT NULL,
+  aciklama TEXT, tarih TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS saglik_randevular (
+  id INTEGER PRIMARY KEY, ogrenci_id INTEGER NOT NULL REFERENCES ogrenciler(id) ON DELETE CASCADE,
+  birim TEXT NOT NULL, tarih TEXT NOT NULL, saat TEXT NOT NULL,
+  not_ TEXT, durum TEXT NOT NULL DEFAULT 'Onaylandı', olusturma TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS saglik_raporlari (
+  id INTEGER PRIMARY KEY, ogrenci_id INTEGER NOT NULL REFERENCES ogrenciler(id) ON DELETE CASCADE,
+  kurum TEXT NOT NULL, baslangic TEXT NOT NULL, bitis TEXT NOT NULL,
+  aciklama TEXT, dosya_adi TEXT, dosya_yolu TEXT, dosya_tipi TEXT,
+  durum TEXT NOT NULL DEFAULT 'İnceleniyor', yanit TEXT,
+  aktarilan_ders INTEGER DEFAULT 0, tarih TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sos_cagrilari (
+  id INTEGER PRIMARY KEY, ogrenci_id INTEGER NOT NULL REFERENCES ogrenciler(id) ON DELETE CASCADE,
+  konum TEXT NOT NULL, aciklama TEXT, durum TEXT NOT NULL DEFAULT 'Aktif',
+  mudahale_eden TEXT, mudahale_notu TEXT, tarih TEXT NOT NULL, cozum_tarihi TEXT
+);
 """
 
 

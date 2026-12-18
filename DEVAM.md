@@ -31,7 +31,11 @@
 6. **Not İtirazında İlk 5 Gün Kuralı (`sinav_sonuclari.giris_tarihi`)**:
    - Öğrenci `Sınav Sonuçları` ekranından yalnızca notun sisteme girildiği **ilk 5 gün içinde** `İtiraz / Büt` açabilir; 5 gün geçince düğme kapanır ve sunucu `400` döner.
 7. **Kapsamlı Proje Dokümanı (`uni.md`)**:
-   - En başta istenen sırayla 12 yenilikçi özellik, ardından tüm rollerin eksiksiz özellikleri, teknik güvenlik mimarisi ve kampüste bulunması gereken ekosistem vizyonu yazıldı.
+   - En başta istenen sırayla 12 yenilikçi özellik, ardından tüm rollerin eksiksiz özellikleri, teknik güvenlik mimarisi ve kampüs ekosistemi yazıldı.
+8. **Yemekhane Bakiye & Turnike, Sağlık / Revir & PDR, Engelsiz Kampüs & SOS**:
+   - **Yemekhane Bakiye & Turnike (`#/kampus-yasam`)**: Online bakiye yükleme, tek kullanımlık QR ile yemekhane turnike geçişi (`35 ₺` düşüş + QR yenileme) ve işlem geçmişi.
+   - **Kampüs Sağlık / Revir & PDR (`#/saglik`, `#/p-saglik`)**: Revir/PDR/Diş randevu alma & iptal, sağlık raporu yükleme (PDF/PNG/JPG) ve Rektörlük onayıyla ilgili tarihlerdeki yoklamalara otomatik **`Raporlu`** aktarımı.
+   - **Engelsiz Kampüs & Acil Yardım SOS (`#/engelsiz-sos`, `#/p-guvenlik`)**: Erişilebilir kampüs SVG rota haritası, tek tuşla konum bildiren SOS çağrısı, güvenlik müdahalesi ve Rektör gün sonu SOS raporu.
 
 ---
 
@@ -47,7 +51,7 @@
 ---
 
 ## 3. Doğrulama & Git Durumu
-- **API Testleri (`python3 test_api.py`):** **135 / 135 geçti (`HATA: 0`)**.
+- **API Testleri (`python3 test_api.py`):** **147 / 147 geçti (`HATA: 0`)**.
 - **Tarayıcı Doğrulaması:** Masaüstü (`1280×900`, `1024×768`, `900×768`) ve mobil (`390×844`) ekranlarda **0 JS konsol hatası, 0 yatay taşma, 0 emoji**.
 - **Git:** `.gitignore` oluşturuldu ve tüm geliştirmeler yerel Git deposuna commit edildi.
 

@@ -42,6 +42,7 @@ const IC_PATH = {
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14h1"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
   x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
 };
 const ic = (name, cls = '') => `<svg class="svg-ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC_PATH[name] || IC_PATH.file}</svg>`;
 
@@ -67,7 +68,8 @@ const grade = h => h ? `<span class="grade ${gradeCls(h)}">${esc(h)}</span>` : '
 const badge = (t, c) => `<span class="badge b-${c}">${esc(t)}</span>`;
 const durumRenk = { 'Ödendi': 'ok', 'Gecikmiş': 'bad', 'Bekliyor': 'warn', 'Tamamlandı': 'ok', 'Onaylandı': 'ok', 'Kabul Edildi': 'ok', 'Reddedildi': 'bad', 'İnceleniyor': 'warn', 'Başvuru İnceleniyor': 'warn', 'Defter İnceleniyor': 'info', 'Onay Bekliyor': 'warn', 'Taslak': 'grey',
   'Güvenli': 'ok', 'Dikkat': 'warn', 'Kritik': 'bad', 'Devamsızlıktan kaldı': 'bad', 'Teslim edildi': 'info', 'Notlandırıldı': 'ok', 'Teslim edilmedi': 'bad',
-  'Süresi doldu': 'grey', 'Başarılı': 'ok', 'Başarısız': 'bad', 'Engel var': 'bad', 'Süreç devam ediyor': 'warn', 'Engel': 'bad' };
+  'Süresi doldu': 'grey', 'Başarılı': 'ok', 'Başarısız': 'bad', 'Engel var': 'bad', 'Süreç devam ediyor': 'warn', 'Engel': 'bad',
+  'Aktif': 'bad', 'Müdahale Edildi': 'ok', 'Çözüldü': 'ok', 'İptal Edildi': 'grey' };
 const durumBadge = d => badge(d, durumRenk[d] || 'grey');
 const empty = (ikon, mesaj) => `<div class="empty"><span class="big">${ic(ikon, 'lg')}</span><div>${esc(mesaj)}</div></div>`;
 const spinner = '<div class="spinner" aria-label="Yükleniyor"></div>';
@@ -223,7 +225,7 @@ const MENU = [
   ['Muafiyet', [['muaf', 'gift', 'Muaf Olduğum Dersler'], ['muafiyet-talepleri', 'mail', 'Ders Muafiyet Talepleri']]],
   ['Hazırlık', [['hazirlik-sinav', 'globe', 'Hazırlık Yeterlilik Sınavı'], ['hazirlik-notlar', 'award', 'Hazırlık Notları'], ['hazirlik-yoklama', 'list', 'Hazırlık Yoklama Listesi']]],
   ['Mali İşler', [['hesaplar', 'card', 'Banka Hesaplarım'], ['ucretler', 'wallet', 'Ücret ve Ödeme Bilgileri'], ['faturalar', 'receipt', 'Faturalarım']]],
-  ['Diğer', [['kampus-yasam', 'calendar', 'Akademik Takvim & Kampüs'], ['staj', 'briefcase', 'Staj Takip'], ['anketler', 'clipboard', 'Anketlerim'], ['iliski-kesme', 'logout', 'İlişik Kesme']]],
+  ['Diğer', [['kampus-yasam', 'calendar', 'Akademik Takvim & Kampüs'], ['saglik', 'heart', 'Sağlık / Revir & PDR'], ['engelsiz-sos', 'alert', 'Engelsiz Kampüs & SOS'], ['staj', 'briefcase', 'Staj Takip'], ['anketler', 'clipboard', 'Anketlerim'], ['iliski-kesme', 'logout', 'İlişik Kesme']]],
 ];
 const BASLIK = {
   'ogrenci-bilgileri': { ik: 'user', t: 'Öğrenci Bilgileri', g: 'Profil' },
@@ -233,7 +235,7 @@ MENU.forEach(([g, items]) => items.forEach(([id, ik, t]) => BASLIK[id] = { ik, t
 const PERSONEL_MENU = [
   ['', [['p-ozet', 'home', 'Yönetim Özeti'], ['p-duyurular', 'bell', 'Duyuru (Mail & SMS)'], ['p-mesajlar', 'chat', 'Öğrenci Mesajları']]],
   ['Akademik', [['p-notlar', 'award', 'Not Yönetimi'], ['p-yoklama', 'checkCircle', 'Yoklama Girişi'], ['p-odevler', 'edit', 'Ödev & Puanlama'], ['p-materyaller', 'book', 'Materyal Yükleme'], ['p-itirazlar', 'alert', 'Not İtirazları'], ['p-analitik', 'chart', 'Ders Analitiği'], ['p-ders-secimi', 'plus', 'Ders Seçimi Onayları'], ['p-staj', 'briefcase', 'Staj Onayları']]],
-  ['İdari İşlemler', [['p-belgeler', 'file', 'E-İmzalı Belgeler'], ['p-muafiyet', 'mail', 'Muafiyet Talepleri'], ['p-iliski', 'logout', 'İlişik Kesme Onayları'], ['p-guvenlik', 'shield', 'Kampüs Güvenlik / QR']]],
+  ['İdari İşlemler', [['p-belgeler', 'file', 'E-İmzalı Belgeler'], ['p-saglik', 'heart', 'Sağlık / Revir Onayları'], ['p-muafiyet', 'mail', 'Muafiyet Talepleri'], ['p-iliski', 'logout', 'İlişik Kesme Onayları'], ['p-guvenlik', 'shield', 'Kampüs Güvenlik / QR']]],
 ];
 const PBASLIK = {
   'p-bilgilerim': { ik: 'user', t: 'Bilgilerim', g: 'Profil' },
@@ -502,7 +504,7 @@ async function yonlendir() {
     location.hash = '#/p-guvenlik';
     return;
   }
-  if (pers && state.me.rol !== 'yonetici' && (id === 'p-muafiyet' || id === 'p-iliski' || id === 'p-belgeler' || (!guv && id === 'p-guvenlik'))) {
+  if (pers && state.me.rol !== 'yonetici' && (id === 'p-muafiyet' || id === 'p-iliski' || id === 'p-belgeler' || id === 'p-saglik' || (!guv && id === 'p-guvenlik'))) {
     toast('Bu sayfa yalnızca yöneticilere açıktır.', true);
     location.hash = '#/p-ozet';
     return;

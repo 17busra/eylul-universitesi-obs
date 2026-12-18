@@ -423,15 +423,23 @@ def bagla(ns):
             hareketler = q(c, """SELECT h.id, o.ogrenci_no, o.ad, o.soyad, h.guvenlik_onayi, h.guvenlik_notu, h.tarih
                                  FROM kampus_hareketleri h JOIN ogrenciler o ON o.id=h.ogrenci_id
                                  WHERE substr(h.tarih, 1, 10) = ? ORDER BY h.id DESC LIMIT 30""", (rapor_tarihi,))
+            sos = q(c, """SELECT s.id, o.ogrenci_no, o.ad, o.soyad, s.konum, s.aciklama, s.durum, s.mudahale_notu, s.tarih
+                          FROM sos_cagrilari s JOIN ogrenciler o ON o.id=s.ogrenci_id
+                          WHERE s.durum='Aktif' OR substr(s.tarih, 1, 10) = ?
+                          ORDER BY (s.durum != 'Aktif'), s.id DESC LIMIT 30""", (rapor_tarihi,))
             return {
                 "mod": "guvenlik",
                 "rapor_tarihi": rapor_tarihi,
                 "ogrenciler": ogrenciler,
                 "hareketler": hareketler,
+                "sos_cagrilari": sos,
             }
         gunluk = q(c, """SELECT h.*, o.ogrenci_no, o.ad, o.soyad, o.foto
                          FROM kampus_hareketleri h JOIN ogrenciler o ON o.id=h.ogrenci_id
                          WHERE substr(h.tarih, 1, 10) = ? ORDER BY h.id DESC""", (rapor_tarihi,))
+        gunluk_sos = q(c, """SELECT s.*, o.ogrenci_no, o.ad, o.soyad, o.foto
+                             FROM sos_cagrilari s JOIN ogrenciler o ON o.id=s.ogrenci_id
+                             WHERE substr(s.tarih, 1, 10) = ? ORDER BY s.id DESC""", (rapor_tarihi,))
         return {
             "mod": "rapor",
             "rapor_tarihi": rapor_tarihi,
@@ -439,6 +447,7 @@ def bagla(ns):
             "gunluk_acil": sum(1 for h in gunluk if h["guvenlik_onayi"]),
             "gunluk_standart": sum(1 for h in gunluk if not h["guvenlik_onayi"]),
             "gunluk_hareketler": gunluk,
+            "gunluk_sos": gunluk_sos,
         }
 
     @route("POST", "/api/personel/guvenlik/gecis", auth="personel")
@@ -936,3 +945,265 @@ def bagla(ns):
             "yemekhane": q(c, "SELECT * FROM yemekhane_menu ORDER BY tarih"),
             "ringler": q(c, "SELECT * FROM ring_saatleri ORDER BY id"),
         }
+
+    # ============================================================== 10. YEMEKHANE BAKİYE YÜKLEME & TURNİKE ENTEGRASYONU
+    OGUN_UCRETI = 35.0
+
+    def yemekhane_durum_al(conn, sid):
+        row = q1(conn, "SELECT * FROM yemekhane_bakiye WHERE ogrenci_id=?", (sid,))
+        if not row:
+            simdi = datetime.now().isoformat(timespec="seconds")
+            conn.execute("INSERT INTO yemekhane_bakiye (ogrenci_id,bakiye,son_guncelleme) VALUES (?,0,?)", (sid, simdi))
+            conn.commit()
+            row = q1(conn, "SELECT * FROM yemekhane_bakiye WHERE ogrenci_id=?", (sid,))
+        return row
+
+    @route("GET", "/api/yemekhane")
+    def ogr_yemekhane(ctx):
+        c, sid = ctx.conn, ctx.sid
+        yb = yemekhane_durum_al(c, sid)
+        kd = kampus_durum_al(c, sid)
+        isl = q(c, "SELECT * FROM yemekhane_islemler WHERE ogrenci_id=? ORDER BY id DESC LIMIT 20", (sid,))
+        return {
+            "bakiye": round(yb["bakiye"], 2),
+            "ogun_ucreti": OGUN_UCRETI,
+            "aktif_kod": kd["aktif_kod"],
+            "islemler": isl,
+        }
+
+    @route("POST", "/api/yemekhane/yukle")
+    def ogr_yemekhane_yukle(ctx):
+        c, sid, b = ctx.conn, ctx.sid, ctx.body
+        gerekli(b, "tutar")
+        try:
+            tutar = round(float(b["tutar"]), 2)
+        except (TypeError, ValueError):
+            raise ApiError(400, "Geçerli bir tutar giriniz.")
+        if not 10 <= tutar <= 5000:
+            raise ApiError(400, "Yükleme tutarı 10 ₺ ile 5.000 ₺ arasında olmalıdır.")
+        yb = yemekhane_durum_al(c, sid)
+        yeni_bak = round(yb["bakiye"] + tutar, 2)
+        simdi = datetime.now().isoformat(timespec="seconds")
+        c.execute("UPDATE yemekhane_bakiye SET bakiye=?, son_guncelleme=? WHERE ogrenci_id=?", (yeni_bak, simdi, sid))
+        c.execute(
+            "INSERT INTO yemekhane_islemler (ogrenci_id,tur,tutar,kalan_bakiye,aciklama,tarih) VALUES (?,?,?,?,?,?)",
+            (sid, "Yükleme", tutar, yeni_bak, "Online bakiye yükleme", simdi),
+        )
+        c.commit()
+        return ogr_yemekhane(ctx)
+
+    @route("POST", "/api/yemekhane/turnike")
+    def ogr_yemekhane_turnike(ctx):
+        c, sid, b = ctx.conn, ctx.sid, ctx.body
+        gerekli(b, "kod")
+        durum = kampus_durum_al(c, sid)
+        if b["kod"].strip() != durum["aktif_kod"]:
+            raise ApiError(409, "Bu karekod daha önce kullanılmış veya süresi dolmuş. Lütfen güncel karekodu okutun.")
+        yb = yemekhane_durum_al(c, sid)
+        if yb["bakiye"] < OGUN_UCRETI:
+            raise ApiError(400, f"Yemekhane bakiyeniz yetersiz ({yb['bakiye']:.2f} ₺). Öğün ücreti {OGUN_UCRETI:.2f} ₺; lütfen bakiye yükleyiniz.")
+        o = q1(c, "SELECT ogrenci_no FROM ogrenciler WHERE id=?", (sid,))
+        simdi = datetime.now().isoformat(timespec="seconds")
+        yeni_bak = round(yb["bakiye"] - OGUN_UCRETI, 2)
+        yeni_kod = yeni_qr_kod(o["ogrenci_no"])
+        c.execute("UPDATE yemekhane_bakiye SET bakiye=?, son_guncelleme=? WHERE ogrenci_id=?", (yeni_bak, simdi, sid))
+        c.execute(
+            "INSERT INTO yemekhane_islemler (ogrenci_id,tur,tutar,kalan_bakiye,aciklama,tarih) VALUES (?,?,?,?,?,?)",
+            (sid, "Turnike Geçişi", -OGUN_UCRETI, yeni_bak, f"Yemekhane turnike geçişi ({durum['aktif_kod']})", simdi),
+        )
+        c.execute("UPDATE kampus_durum SET aktif_kod=?, kod_olusturma=? WHERE ogrenci_id=?", (yeni_kod, simdi, sid))
+        c.commit()
+        return ogr_yemekhane(ctx)
+
+    # ============================================================== 11. KAMPÜS SAĞLIK / REVİR & PDR (+ RAPOR → DEVAMSIZLIK)
+    SAGLIK_BIRIMLERI = ("Revir (Genel Muayene)", "Psikolojik Danışmanlık (PDR)", "Diş Sağlığı")
+
+    @route("GET", "/api/saglik")
+    def ogr_saglik(ctx):
+        c, sid = ctx.conn, ctx.sid
+        return {
+            "birimler": list(SAGLIK_BIRIMLERI),
+            "randevular": q(c, "SELECT * FROM saglik_randevular WHERE ogrenci_id=? ORDER BY tarih DESC, saat DESC", (sid,)),
+            "raporlar": q(c, "SELECT * FROM saglik_raporlari WHERE ogrenci_id=? ORDER BY id DESC", (sid,)),
+        }
+
+    @route("POST", "/api/saglik/randevu")
+    def ogr_saglik_randevu(ctx):
+        b = ctx.body
+        gerekli(b, "birim", "tarih", "saat")
+        if b["birim"] not in SAGLIK_BIRIMLERI:
+            raise ApiError(400, "Geçersiz sağlık birimi.")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", b["tarih"]):
+            raise ApiError(400, "Geçerli bir tarih seçiniz.")
+        ctx.conn.execute(
+            "INSERT INTO saglik_randevular (ogrenci_id,birim,tarih,saat,not_,durum,olusturma) VALUES (?,?,?,?,?,'Onaylandı',?)",
+            (ctx.sid, b["birim"], b["tarih"], temiz(b["saat"], 10), temiz(b.get("not_"), 400), datetime.now().isoformat(timespec="seconds")),
+        )
+        ctx.conn.commit()
+        return ogr_saglik(ctx)
+
+    @route("DELETE", r"/api/saglik/randevu/(\d+)")
+    def ogr_saglik_randevu_iptal(ctx, rid):
+        cur = ctx.conn.execute("UPDATE saglik_randevular SET durum='İptal Edildi' WHERE id=? AND ogrenci_id=?", (rid, ctx.sid))
+        if cur.rowcount == 0:
+            raise ApiError(404, "Randevu bulunamadı.")
+        ctx.conn.commit()
+        return ogr_saglik(ctx)
+
+    @route("POST", "/api/saglik/rapor")
+    def ogr_saglik_rapor(ctx):
+        b = ctx.body
+        gerekli(b, "kurum", "baslangic", "bitis")
+        if b["bitis"] < b["baslangic"]:
+            raise ApiError(400, "Bitiş tarihi başlangıç tarihinden önce olamaz.")
+        dosya_adi = dosya_yolu = dosya_tipi = None
+        if "dosya" in ctx.files:
+            dosya_adi, dosya_yolu, dosya_tipi = dosya_kaydet(ctx.files["dosya"], f"rapor_ogr{ctx.sid}")
+        ctx.conn.execute(
+            """INSERT INTO saglik_raporlari (ogrenci_id,kurum,baslangic,bitis,aciklama,dosya_adi,dosya_yolu,dosya_tipi,durum,tarih)
+               VALUES (?,?,?,?,?,?,?,?,'İnceleniyor',?)""",
+            (ctx.sid, temiz(b["kurum"], 140), b["baslangic"], b["bitis"], temiz(b.get("aciklama"), 500),
+             dosya_adi, dosya_yolu, dosya_tipi, bugun().isoformat()),
+        )
+        ctx.conn.commit()
+        return ogr_saglik(ctx)
+
+    @route("GET", r"/api/saglik/rapor/(\d+)/dosya")
+    def ogr_saglik_rapor_indir(ctx, rid):
+        r = q1(ctx.conn, "SELECT dosya_adi, dosya_yolu, dosya_tipi FROM saglik_raporlari WHERE id=? AND ogrenci_id=?", (rid, ctx.sid))
+        if not r or not r["dosya_yolu"]:
+            raise ApiError(404, "Rapor dosyası bulunamadı.")
+        veri = dosya_oku(r["dosya_yolu"])
+        if veri is None:
+            raise ApiError(404, "Dosya sunucuda bulunamadı.")
+        return Raw(veri, r["dosya_tipi"] or "application/octet-stream", r["dosya_adi"] or "saglik_raporu.pdf")
+
+    @route("GET", "/api/personel/saglik", auth="personel")
+    def pers_saglik(ctx):
+        yonetici_gerekli(ctx)
+        c = ctx.conn
+        return {
+            "raporlar": q(c, """SELECT r.*, o.ogrenci_no, o.ad, o.soyad, o.foto
+                                FROM saglik_raporlari r JOIN ogrenciler o ON o.id=r.ogrenci_id
+                                ORDER BY (r.durum != 'İnceleniyor'), r.id DESC"""),
+            "randevular": q(c, """SELECT r.*, o.ogrenci_no, o.ad, o.soyad, o.foto
+                                  FROM saglik_randevular r JOIN ogrenciler o ON o.id=r.ogrenci_id
+                                  ORDER BY r.tarih DESC, r.saat DESC LIMIT 40"""),
+        }
+
+    @route("GET", r"/api/personel/saglik/rapor/(\d+)/dosya", auth="personel")
+    def pers_saglik_rapor_indir(ctx, rid):
+        yonetici_gerekli(ctx)
+        r = q1(ctx.conn, "SELECT dosya_adi, dosya_yolu, dosya_tipi FROM saglik_raporlari WHERE id=?", (rid,))
+        if not r or not r["dosya_yolu"]:
+            raise ApiError(404, "Rapor dosyası bulunamadı.")
+        veri = dosya_oku(r["dosya_yolu"])
+        if veri is None:
+            raise ApiError(404, "Dosya sunucuda bulunamadı.")
+        return Raw(veri, r["dosya_tipi"] or "application/octet-stream", r["dosya_adi"] or "saglik_raporu.pdf")
+
+    @route("PUT", r"/api/personel/saglik/rapor/(\d+)", auth="personel")
+    def pers_saglik_rapor_karar(ctx, rid):
+        yonetici_gerekli(ctx)
+        c, b = ctx.conn, ctx.body
+        gerekli(b, "durum")
+        durum = b["durum"]
+        if durum not in ("Onaylandı", "Reddedildi"):
+            raise ApiError(400, "Durum Onaylandı veya Reddedildi olmalıdır.")
+        r = q1(c, "SELECT * FROM saglik_raporlari WHERE id=?", (rid,))
+        if not r:
+            raise ApiError(404, "Sağlık raporu bulunamadı.")
+        yanit = temiz(b.get("yanit"), 400) or (
+            "Sağlık raporunuz onaylandı ve ilgili tarihlerdeki ders yoklamalarınız otomatik 'Raporlu' olarak güncellendi."
+            if durum == "Onaylandı" else "Sağlık raporu uygun bulunmamıştır."
+        )
+        aktarilan = 0
+        if durum == "Onaylandı":
+            # 1) Mevcut Devamsız kayıtlarını Raporlu'ya çevir
+            cur = c.execute(
+                """UPDATE yoklama SET durum='Raporlu'
+                   WHERE ogrenci_id=? AND tarih>=? AND tarih<=? AND durum='Devamsız'""",
+                (r["ogrenci_id"], r["baslangic"], r["bitis"]),
+            )
+            aktarilan += cur.rowcount
+            # 2) İlgili tarih aralığında programı olan ama henüz yoklaması girilmemiş derslere Raporlu ekle
+            dn = aktif_donem(c)
+            prog = q(c, """SELECT p.ders_id, p.gun, p.saat FROM ders_programi p
+                           JOIN kayitlar k ON k.ders_id=p.ders_id AND k.donem_id=? AND k.ogrenci_id=?""",
+                     (dn["id"], r["ogrenci_id"]))
+            try:
+                t0 = datetime.fromisoformat(r["baslangic"][:10]).date()
+                t1 = datetime.fromisoformat(r["bitis"][:10]).date()
+                gun_say = min(30, max(0, (t1 - t0).days))
+                for off in range(gun_say + 1):
+                    g = t0 + timedelta(days=off)
+                    g_iso = g.isoformat()
+                    for p in prog:
+                        if p["gun"] == g.isoweekday():
+                            ex = q1(c, "SELECT id, durum FROM yoklama WHERE ogrenci_id=? AND ders_id=? AND tarih=?",
+                                    (r["ogrenci_id"], p["ders_id"], g_iso))
+                            if not ex:
+                                c.execute("INSERT INTO yoklama (ogrenci_id,ders_id,tarih,saat,durum) VALUES (?,?,?,?,'Raporlu')",
+                                          (r["ogrenci_id"], p["ders_id"], g_iso, p["saat"] or 2))
+                                aktarilan += 1
+            except ValueError:
+                pass
+        c.execute("UPDATE saglik_raporlari SET durum=?, yanit=?, aktarilan_ders=? WHERE id=?",
+                  (durum, yanit, aktarilan, rid))
+        bildirim_gonder(c, [r["ogrenci_id"]], f"Sağlık Raporunuz: {durum}",
+                        f"{r['baslangic']} – {r['bitis']} tarihli sağlık raporunuz '{durum}'. {yanit}"
+                        + (f" ({aktarilan} ders yoklaması Raporlu işlendi.)" if aktarilan else ""),
+                        tur="saglik", mail=True, sms=True)
+        c.commit()
+        return pers_saglik(ctx)
+
+    # ============================================================== 12. ENGELSİZ KAMPÜS & ACİL YARDIM (SOS)
+    ERISILEBILIR_ROTALAR = [
+        {"ad": "Ana Kapı → Rektörlük → Mühendislik Fakültesi", "mesafe": "320 m", "ozellik": "Kesintisiz %4 eğimli rampa, hissedilebilir sarı kılavuz yüzeyi, tüm katlarda geniş asansör"},
+        {"ad": "Mühendislik Fakültesi → Merkez Kütüphane → Yemekhane", "mesafe": "240 m", "ozellik": "Düz ayak zemin, otomatik fotoselli kapılar, sesli yönlendirme panosu, erişilebilir WC"},
+        {"ad": "Ana Kapı → Kampüs Reviri & Sağlık Merkezi", "mesafe": "180 m", "ozellik": "Ambulans ve tekerlekli sandalye öncelikli geçiş yolu, 7/24 acil çağrı noktası"},
+        {"ad": "Yurtlar → Ring Durağı → Eğitim Blokları", "mesafe": "410 m", "ozellik": "Alçak tabanlı engelsiz ring araçları (R1 & R3), rampalı durak platformu"},
+    ]
+    SOS_KONUMLAR = ["Ana Kapı", "Mühendislik Fakültesi", "Merkez Kütüphane", "Yemekhane", "Kampüs Reviri", "Öğrenci Yurtları", "Spor Alanı"]
+
+    @route("GET", "/api/engelsiz-sos")
+    def ogr_engelsiz_sos(ctx):
+        return {
+            "rotalar": ERISILEBILIR_ROTALAR,
+            "konumlar": SOS_KONUMLAR,
+            "cagrilar": q(ctx.conn, "SELECT * FROM sos_cagrilari WHERE ogrenci_id=? ORDER BY id DESC LIMIT 15", (ctx.sid,)),
+        }
+
+    @route("POST", "/api/sos")
+    def ogr_sos_gonder(ctx):
+        b = ctx.body
+        gerekli(b, "konum")
+        konum = temiz(b["konum"], 100)
+        acik = temiz(b.get("aciklama"), 300) or "Acil yardım talebi"
+        simdi = datetime.now().isoformat(timespec="seconds")
+        ctx.conn.execute(
+            "INSERT INTO sos_cagrilari (ogrenci_id,konum,aciklama,durum,tarih) VALUES (?,?,?,'Aktif',?)",
+            (ctx.sid, konum, acik, simdi),
+        )
+        ctx.conn.commit()
+        return ogr_engelsiz_sos(ctx)
+
+    @route("PUT", r"/api/personel/guvenlik/sos/(\d+)", auth="personel")
+    def pers_sos_mudahale(ctx, sid_):
+        if ctx.user.get("rol") != "guvenlik":
+            raise ApiError(403, "SOS çağrılarına doğrudan kampüs güvenlik birimi müdahale eder.")
+        c, b = ctx.conn, ctx.body
+        s = q1(c, "SELECT * FROM sos_cagrilari WHERE id=?", (sid_,))
+        if not s:
+            raise ApiError(404, "SOS çağrısı bulunamadı.")
+        durum = b.get("durum") if b.get("durum") in ("Müdahale Edildi", "Çözüldü") else "Müdahale Edildi"
+        not_ = temiz(b.get("mudahale_notu"), 300) or "Güvenlik ekibi olay yerine yönlendirildi ve destek sağlandı."
+        gorevli = personel_ad_soyad(ctx) + " (Güvenlik)"
+        simdi = datetime.now().isoformat(timespec="seconds")
+        c.execute("UPDATE sos_cagrilari SET durum=?, mudahale_eden=?, mudahale_notu=?, cozum_tarihi=? WHERE id=?",
+                  (durum, gorevli, not_, simdi, sid_))
+        bildirim_gonder(c, [s["ogrenci_id"]], f"Acil Yardım (SOS) Yanıtı: {durum}",
+                        f"{s['konum']} konumundaki SOS çağrınız için güvenlik birimi işlem yaptı: {not_}",
+                        tur="guvenlik", mail=False, sms=True)
+        c.commit()
+        return pers_guvenlik(ctx)

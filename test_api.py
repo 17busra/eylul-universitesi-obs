@@ -380,6 +380,44 @@ s, g_csv = istek("/api/personel/guvenlik/disa-aktar", token=rek["token"])
 kontrol("Rektör gün sonu güvenlik raporunu CSV dışa aktarır", s == 200 and g_csv.startswith(b"\xef\xbb\xbf") and "Geçiş Türü".encode("utf-8") in g_csv)
 s, ky = istek("/api/kampus-yasam", token=t)
 kontrol("Akademik takvim, yemekhane menüsü ve ring saatleri döner", s == 200 and len(ky["takvim"]) >= 8 and len(ky["yemekhane"]) >= 5 and len(ky["ringler"]) >= 4)
+
+# 12) Yemekhane bakiye yükleme & turnike entegrasyonu (tek kullanımlık QR)
+s, ym = istek("/api/yemekhane", token=t)
+kontrol("Yemekhane bakiyesi ve aktif QR döner", s == 200 and ym["bakiye"] >= 100 and ym["aktif_kod"].startswith("EU-"))
+eski_bak, eski_qr = ym["bakiye"], ym["aktif_kod"]
+s, ym2 = istek("/api/yemekhane/yukle", "POST", {"tutar": 100}, t)
+kontrol("Yemekhane bakiyesine online yükleme yapılır", s == 200 and abs(ym2["bakiye"] - (eski_bak + 100)) < 0.01)
+s, ym3 = istek("/api/yemekhane/turnike", "POST", {"kod": eski_qr}, t)
+kontrol("Yemekhane turnike geçişi 35 TL düşer ve QR yenilenir", s == 200 and abs(ym3["bakiye"] - (eski_bak + 65)) < 0.01 and ym3["aktif_kod"] != eski_qr)
+s, _ = istek("/api/yemekhane/turnike", "POST", {"kod": eski_qr}, t)
+kontrol("Yemekhane turnikesinde eski QR reddedilir (409)", s == 409)
+
+# 13) Kampüs Sağlık / Revir & PDR + Sağlık raporu → Devamsızlık otomatik aktarım
+s, sg = istek("/api/saglik", token=t)
+kontrol("Sağlık randevu ve rapor listesi döner", s == 200 and len(sg["birimler"]) == 3)
+s, sg2 = istek("/api/saglik/randevu", "POST", {"birim": "Revir (Genel Muayene)", "tarih": "2026-12-23", "saat": "10:30", "not_": "Kontrol"}, t)
+kontrol("Öğrenci revir randevusu alır", s == 200 and any(r["tarih"] == "2026-12-23" for r in sg2["randevular"]))
+s, sg3 = multipart_istek("/api/saglik/rapor", {"kurum": "Kampüs Reviri", "baslangic": "2026-12-16", "bitis": "2026-12-17", "aciklama": "İstirahat"},
+                         {"dosya": ("rapor.pdf", "application/pdf", b"%PDF-1.4 rapor")}, t)
+kontrol("Öğrenci sağlık raporu PDF yükler", s == 200 and sg3["raporlar"][0]["dosya_adi"] == "rapor.pdf")
+rap_id = sg3["raporlar"][0]["id"]
+s, psg = istek(f"/api/personel/saglik/rapor/{rap_id}", "PUT", {"durum": "Onaylandı"}, rek["token"])
+kontrol("Rektör sağlık raporunu onaylar ve yoklamaya otomatik Raporlu aktarır", s == 200 and any(x["id"] == rap_id and x["durum"] == "Onaylandı" and x["aktarilan_ders"] >= 1 for x in psg["raporlar"]))
+
+# 14) Engelsiz Kampüs & Acil Yardım (SOS) + Güvenlik müdahalesi + Rektör Gün Sonu Raporu
+s, es = istek("/api/engelsiz-sos", token=t)
+kontrol("Engelsiz kampüs rotaları ve SOS konumları döner", s == 200 and len(es["rotalar"]) >= 4 and len(es["konumlar"]) >= 5)
+s, es2 = istek("/api/sos", "POST", {"konum": "Merkez Kütüphane", "aciklama": "Acil destek talebi"}, t)
+kontrol("Öğrenci tek tuşla SOS çağrısı gönderir", s == 200 and es2["cagrilar"][0]["durum"] == "Aktif")
+sos_id = es2["cagrilar"][0]["id"]
+s, gr_s = istek("/api/personel/giris", "POST", {"kullanici_adi": "guvenlik", "sifre": "guvenlik123"})
+gt_s = gr_s["token"]
+s, g_sos = istek(f"/api/personel/guvenlik/sos/{sos_id}", "PUT", {"durum": "Müdahale Edildi", "mudahale_notu": "Ekip ulaştı"}, gt_s)
+kontrol("Güvenlik SOS çağrısına müdahale eder", s == 200 and any(x["id"] == sos_id and x["durum"] == "Müdahale Edildi" for x in g_sos["sos_cagrilari"]))
+istek("/api/personel/cikis", "POST", token=gt_s)
+s, r_gun = istek("/api/personel/guvenlik", token=rek["token"])
+kontrol("Rektör gün sonu raporunda SOS çağrısı görünür", s == 200 and len(r_gun.get("gunluk_sos") or []) >= 1)
+
 s, _ = istek("/api/personel/cikis", "POST", token=rek["token"])
 
 s, _ = istek("/api/personel/cikis", "POST", token=pt)

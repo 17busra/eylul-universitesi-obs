@@ -79,7 +79,9 @@ Bu doküman, **Eylül Üniversitesi Öğrenci Bilgilendirme Sistemi (OBS)** kaps
 - **Muafiyet & Hazırlık:** Muaf Olduğum Dersler, Ders Muafiyet Talepleri, Hazırlık Yeterlilik Sınavı, Hazırlık Notları ve Hazırlık Yoklama Listesi.
 - **Mali İşler:** Banka Hesaplarım (IBAN doğrulamalı), Ücret ve Ödeme Bilgileri (ödeme simülasyonu + anlık fatura kesimi) ve Faturalarım.
 - **Staj Takip:** Staj başvurusu oluşturma, PDF/DOCX **Staj Defteri** yükleme/indirme ve komisyon/danışman onayı takibi.
-- **Akademik Takvim & Kampüs:** 2026–2027 Akademik Takvimi, haftalık **Yemekhane Menüsü** (kalori bilgili) ve **Kampüs Ring Saatleri**.
+- **Akademik Takvim, Yemekhane (Bakiye + Turnike) & Ring:** 2026–2027 Akademik Takvimi, haftalık kalorili **Yemekhane Menüsü**, online **Yemekhane Bakiye Yükleme**, tek kullanımlık QR ile **Yemekhane Turnike Geçişi** (`35 ₺`) ve **Kampüs Ring Saatleri**.
+- **Sağlık / Revir & PDR:** Revir, Psikolojik Danışmanlık (PDR) ve Diş Sağlığı randevu alma/iptal; **Sağlık Raporu** (PDF/JPG/PNG) yükleme ve onaylandığında ilgili tarihlerdeki ders yoklamalarına otomatik **`Raporlu`** aktarımı.
+- **Engelsiz Kampüs & Acil Yardım (SOS):** Rampa/asansör/kılavuz yol gösterimli **Erişilebilir Kampüs Rota Haritası** ve konum seçerek tek tuşla kampüs güvenlik birimine acil çağrı (**SOS**) gönderme.
 - **Mesajlarım, Anketlerim, Acil Durum İletişim, Sınıf Bilgilerim, İlişik Kesme:** Danışman/hoca/rektörlük ile mesajlaşma, ders değerlendirme anketleri, öncelikli acil iletişim kişileri, sınıf arkadaşları listesi ve birim onaylı ilişik kesme süreci.
 
 ### B. Akademisyen Paneli (`hoca`, `aral`, `yazgan`)
@@ -102,7 +104,7 @@ Bu doküman, **Eylül Üniversitesi Öğrenci Bilgilendirme Sistemi (OBS)** kaps
 - **Ders Seçimi Kayıt Dönemi Kontrolü:** Kayıt dönemini açma/kapatma ve başlangıç–bitiş tarihlerini yönetme.
 - **Üniversite Geneli Duyurular & Gerçek SMTP/SMS Ayarları:** Tüm üniversiteye genel duyuru yayınlama, panelden SMTP sunucu/uygulama şifresi ve SMS Webhook yapılandırması + **Canlı Test Gönderimi**.
 - **Kampüs Güvenlik — Gün Sonu Raporu:** Tarih seçilebilir günlük toplam/standart/acil geçiş istatistikleri, yazdırma ve **Excel/CSV Dışa Aktarım**.
-- **Muafiyet Talepleri Onayı, İlişik Kesme Birim Onayları, Staj Onayları ve Tüm Derslerde Gözetim.**
+- **Muafiyet Talepleri Onayı, Sağlık Raporu Onay & Yoklamaya Otomatik Aktarım (`#/p-saglik`), İlişik Kesme Birim Onayları, Staj Onayları ve Tüm Derslerde Gözetim.**
 
 ---
 
@@ -123,12 +125,8 @@ Modern ve öğrenci dostu bir üniversite kampüsünde bulunması gereken temel 
 | **Akademik Yönetim (Ders, Not, Transkript, Sınav)** | Aktif | Tüm öğrenci + personel modülleri ve canlı KPI kartları uçtan uca çalışıyor |
 | **Akıllı Turnike & Dijital Kimlik (Tek Kullanımlık QR)** | Aktif | Karekod yenileme, sade güvenlik paneli, Rektör gün sonu raporu |
 | **Resmî E-İmzalı Belge & Doğrulama** | Aktif | Talep → Rektörlük onayı → 5070 e-imza → kod doğrulama |
-| **Yemekhane & Kampüs Ulaşım (Ring)** | Aktif | Haftalık kalorili yemekhane menüsü ve 4 hatlı ring saatleri |
+| **Yemekhane Bakiye Yükleme, Turnike & Ring** | Aktif | Online yemekhane bakiye yükleme, tek kullanımlık QR ile turnike geçişi (`35 ₺`), haftalık menü ve 4 hatlı ring saatleri |
 | **Akademik Takvim & Çok Kanallı İletişim** | Aktif | Akademik takvim, mesajlaşma, gerçek SMTP E-posta & SMS altyapısı |
 | **Staj & Kariyer Takibi** | Aktif | Başvuru, PDF/DOCX staj defteri ve komisyon onayı |
-| **Kütüphane & Çalışma Salonu Rezervasyonu** | Vizyon | Kitap ödünç/iade takibi, sessiz çalışma odası ve bilgisayar masası rezervasyonu |
-| **Kampüs Sağlık / Revir & Psikolojik Danışmanlık** | Vizyon | Revir randevusu, sağlık raporu yükleme ve devamsızlık sistemine otomatik aktarım |
-| **Öğrenci Kulüpleri & Kampüs Etkinlikleri** | Vizyon | Kulüp üyelikleri, etkinlik takvimi ve karekodlu katılım sertifikası |
-| **Yurt, Burs & Yemekhane Bakiye Yükleme** | Vizyon | Yurt izin/bakım talebi, yemekhane kartına online bakiye yükleme ve turnike entegrasyonu |
-| **Engelsiz Kampüs & Acil Yardım (SOS)** | Vizyon | Kampüs içi erişilebilir rota haritası ve tek tuşla güvenliğe konum bildiren acil çağrı |
-| **Kariyer Merkezi & Mezun Ağı** | Vizyon | İş/staj ilanları, CV havuzu ve mezun mentorluk eşleştirme sistemi |
+| **Kampüs Sağlık / Revir & Psikolojik Danışmanlık** | Aktif | Revir & PDR randevusu, sağlık raporu yükleme ve onaylandığında devamsızlık sistemine otomatik `Raporlu` aktarım |
+| **Engelsiz Kampüs & Acil Yardım (SOS)** | Aktif | Erişilebilir kampüs rota haritası (rampa/asansör/kılavuz yol) ve tek tuşla güvenliğe konum bildiren SOS çağrısı + Rektör gün sonu raporu |

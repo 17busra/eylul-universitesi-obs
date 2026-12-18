@@ -803,4 +803,35 @@ def yeni_modulleri_doldur(conn):
             ringler,
         )
 
+    # Yemekhane bakiyesi ve örnek işlemler
+    for o in ogrler:
+        if not conn.execute("SELECT 1 FROM yemekhane_bakiye WHERE ogrenci_id=?", (o["id"],)).fetchone():
+            bak = 185.0 if o["ogrenci_no"] == "20230001" else 140.0
+            conn.execute("INSERT INTO yemekhane_bakiye (ogrenci_id,bakiye,son_guncelleme) VALUES (?,?,?)",
+                         (o["id"], bak, "2026-12-17T12:15:00"))
+    if conn.execute("SELECT COUNT(*) FROM yemekhane_islemler").fetchone()[0] == 0 and "20230001" in ogr_map:
+        o1_id = ogr_map["20230001"]["id"]
+        conn.executemany(
+            "INSERT INTO yemekhane_islemler (ogrenci_id,tur,tutar,kalan_bakiye,aciklama,tarih) VALUES (?,?,?,?,?,?)",
+            [
+                (o1_id, "Yükleme", 220.0, 220.0, "Online bakiye yükleme (Kart)", "2026-12-15T09:10:00"),
+                (o1_id, "Turnike Geçişi", -35.0, 185.0, "Öğle yemeği — Yemekhane Turnike", "2026-12-17T12:15:00"),
+            ],
+        )
+
+    # Örnek sağlık randevusu ve sağlık raporu (20230001)
+    if conn.execute("SELECT COUNT(*) FROM saglik_randevular").fetchone()[0] == 0 and "20230001" in ogr_map:
+        o1_id = ogr_map["20230001"]["id"]
+        conn.execute(
+            "INSERT INTO saglik_randevular (ogrenci_id,birim,tarih,saat,not_,durum,olusturma) VALUES (?,?,?,?,?,?,?)",
+            (o1_id, "Psikolojik Danışmanlık (PDR)", "2026-12-22", "14:00", "Sınav dönemi stres yönetimi görüşmesi", "Onaylandı", "2026-12-17T10:00:00"),
+        )
+    if conn.execute("SELECT COUNT(*) FROM saglik_raporlari").fetchone()[0] == 0 and "20230002" in ogr_map:
+        o2_id = ogr_map["20230002"]["id"]
+        conn.execute(
+            """INSERT INTO saglik_raporlari (ogrenci_id,kurum,baslangic,bitis,aciklama,durum,tarih)
+               VALUES (?,?,?,?,?,'İnceleniyor',?)""",
+            (o2_id, "Eylül Üniversitesi Kampüs Reviri", "2026-12-14", "2026-12-15", "Üst solunum yolu enfeksiyonu — 2 günlük istirahat", "2026-12-16"),
+        )
+
     conn.commit()
