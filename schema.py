@@ -231,6 +231,7 @@ def migrasyon_uygula(conn):
         ("oturumlar", "son_aktivite", "TEXT"),
         ("personel_oturumlar", "son_aktivite", "TEXT"),
         ("kampus_hareketleri", "islem_yapan", "TEXT"),
+        ("e_imzali_belgeler", "aciklama", "TEXT"),
         ("materyaller", "dosya_adi", "TEXT"),
         ("materyaller", "dosya_yolu", "TEXT"),
         ("materyaller", "dosya_tipi", "TEXT"),

@@ -432,6 +432,7 @@
             <div class="row-actions">
               ${badge(d.kanal_durumu?.smtp_aktif ? 'SMTP Aktif' : 'E-posta: Simülasyon', d.kanal_durumu?.smtp_aktif ? 'ok' : 'grey')}
               ${badge(d.kanal_durumu?.sms_aktif ? 'SMS Aktif' : 'SMS: Simülasyon', d.kanal_durumu?.sms_aktif ? 'ok' : 'grey')}
+              ${d.yonetici ? `<button type="button" class="btn soft sm" id="kanalAyarBtn">${ic('key')} SMTP & SMS Ayarları</button>` : ''}
             </div>
           </div>
           <form id="duyForm"><div class="err hidden" id="duyErr"></div>
@@ -486,6 +487,54 @@
 
       const ks = $('#kapsamSec'), da = $('#dersAlan');
       ks.onchange = () => da.classList.toggle('hidden', ks.value !== 'ders');
+      $('#kanalAyarBtn', el)?.addEventListener('click', () => {
+        const k = d.kanal_durumu || {};
+        const md = modal(`<h3>${ic('key')} Gerçek E-posta (SMTP) & SMS Ayarları</h3>
+          <p class="small muted">Gerçek e-posta göndermek için SMTP bilgilerinizi (ör. Gmail için <b>smtp.gmail.com</b>, port <b>587</b> ve Uygulama Şifresi) ve SMS için sağlayıcı Webhook URL'nizi giriniz. Boş bırakıldığında sistem yerel simülasyon modunda çalışır.</p>
+          <form id="kaForm"><div class="err hidden" id="kae"></div>
+            <div class="row2">
+              <div class="field"><label>SMTP Sunucu (Host)</label><input type="text" name="smtp_host" value="${esc(k.smtp_host || '')}" placeholder="smtp.gmail.com"></div>
+              <div class="field"><label>SMTP Port</label><input type="number" name="smtp_port" value="${k.smtp_port || 587}"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label>SMTP Kullanıcı (E-posta)</label><input type="text" name="smtp_user" value="${esc(k.smtp_user || '')}" placeholder="obs@eyluluni.edu.tr"></div>
+              <div class="field"><label>SMTP Uygulama Şifresi ${k.smtp_pass_var ? '(kayıtlı)' : ''}</label><input type="password" name="smtp_pass" placeholder="${k.smtp_pass_var ? 'Değiştirmek için yazın' : 'Uygulama şifresi'}"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label>Gönderen Adres (From)</label><input type="text" name="smtp_from" value="${esc(k.smtp_from || '')}" placeholder="obs@eyluluni.edu.tr"></div>
+              <div class="field"><label>SMS Webhook URL (Netgsm / Twilio / API)</label><input type="url" name="sms_url" value="${esc(k.sms_url || '')}" placeholder="https://sms-api.example.com/send"></div>
+            </div>
+            <div class="field"><label>SMS API Anahtarı ${k.sms_key_var ? '(kayıtlı)' : ''}</label><input type="password" name="sms_key" placeholder="${k.sms_key_var ? 'Değiştirmek için yazın' : 'Opsiyonel Bearer Token'}"></div>
+            <div class="actions"><button type="button" class="btn ghost" data-kapat>Kapat</button><button class="btn">Ayarları Kaydet</button></div>
+          </form>
+          <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0">
+          <form id="ktForm"><div class="small" style="font-weight:700;margin-bottom:8px">Canlı Test Gönderimi</div>
+            <div class="row2">
+              <div class="field"><label>Test E-posta Adresi</label><input type="email" name="eposta" placeholder="ornek@gmail.com"></div>
+              <div class="field"><label>Test Cep Telefonu</label><input type="tel" name="telefon" placeholder="05xx xxx xx xx"></div>
+            </div>
+            <button class="btn soft sm">${ic('send')} Test E-posta / SMS Gönder</button>
+            <div id="ktSonuc" class="small" style="margin-top:8px"></div>
+          </form>`, { wide: true });
+        md.$('#kaForm').onsubmit = async e => {
+          e.preventDefault();
+          const v = formVeri(e.target); v.smtp_tls = true;
+          try {
+            await api('/api/personel/kanal-ayarlari', { method: 'PUT', body: v });
+            toast('E-posta / SMS ayarları kaydedildi.');
+            md.kapat();
+            await yukle();
+          } catch (err) { const h = md.$('#kae'); h.textContent = err.message; h.classList.remove('hidden'); }
+        };
+        md.$('#ktForm').onsubmit = async e => {
+          e.preventDefault();
+          const v = formVeri(e.target);
+          try {
+            const r = await api('/api/personel/kanal-test', { method: 'POST', body: v });
+            md.$('#ktSonuc').innerHTML = Object.entries(r.sonuc).map(([k_, val]) => `<div><b>${k_.toUpperCase()}:</b> ${esc(val)}</div>`).join('');
+          } catch (err) { md.$('#ktSonuc').innerHTML = `<span style="color:var(--red)">${esc(err.message)}</span>`; }
+        };
+      });
       $('#duyForm').onsubmit = async e => {
         e.preventDefault();
         const fd = new FormData(e.target);
@@ -884,19 +933,22 @@
       const d = await api('/api/e-imzali-belgeler');
       el.innerHTML = `<div class="grid g2" style="align-items:start;margin-bottom:20px">
         <div class="card">
-          <h3>${ic('plus')} Yeni E-İmzalı Belge Oluştur</h3>
-          <p class="small muted" style="margin-top:-6px">5070 sayılı Elektronik İmza Kanunu kapsamında karekodlu ve doğrulama kodlu resmî belge oluşturabilirsiniz.</p>
+          <h3>${ic('plus')} E-İmzalı Belge Talep Et</h3>
+          <p class="small muted" style="margin-top:-6px">Talep ettiğiniz belge önce Rektörlük onayından geçer; onaylandıktan sonra 5070 sayılı kanun kapsamında elektronik olarak imzalanıp indirmeye açılır.</p>
           <form id="ebForm"><div class="err hidden" id="ebe"></div>
             <div class="field"><label>Belge Türü</label>
               <select name="belge_turu">${d.turler.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
             </div>
-            <button class="btn sm">${ic('file')} E-İmzalı Belge Üret</button>
+            <div class="field"><label>Kullanım Amacı (isteğe bağlı)</label>
+              <input type="text" name="aciklama" maxlength="300" placeholder="Örn: Burs başvurusu / Staj kurumu teslimi">
+            </div>
+            <button class="btn sm">${ic('send')} Onaya Gönder</button>
           </form>
         </div>
 
         <div class="card">
           <h3>${ic('shield')} E-İmza Doğrulama</h3>
-          <p class="small muted" style="margin-top:-6px">Belge üzerindeki doğrulama kodunu girerek e-imzalı belgenin geçerliliğini sorgulayınız.</p>
+          <p class="small muted" style="margin-top:-6px">Onaylanıp imzalanmış belge üzerindeki doğrulama kodunu girerek geçerliliğini sorgulayınız.</p>
           <form id="dogForm" style="display:flex;gap:8px;flex-wrap:wrap">
             <input type="text" name="kod" required placeholder="Örn: EIMZA-2026-8F4A21C9" style="flex:1;min-width:190px">
             <button class="btn soft sm">Doğrula</button>
@@ -906,25 +958,27 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h3>${ic('file')} Oluşturulan E-İmzalı Belgelerim</h3>${badge(d.belgeler.length + ' belge', 'rose')}</div>
-        ${d.belgeler.length ? `<div class="table-wrap"><table><thead><tr><th>Belge Türü</th><th>Doğrulama Kodu</th><th>Tarih / Geçerlilik</th><th class="center">Durum</th><th class="right">İşlem</th></tr></thead><tbody>
-          ${d.belgeler.map(b => `<tr>
-            <td><b>${esc(b.belge_turu)}</b><div class="small muted">${esc(b.imzalayan)}</div></td>
-            <td class="small" style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(b.dogrulama_kodu)}</td>
-            <td class="small muted" style="white-space:nowrap">${tarihSaat(b.tarih)}<br>Geçerlilik: ${tarihKisa(b.gecerlilik_tarihi)}</td>
-            <td class="center">${badge(b.durum, 'ok')}</td>
-            <td class="right"><button type="button" class="btn soft sm" style="white-space:nowrap" data-eb="${b.id}">${ic('eye')} Görüntüle / PDF</button></td>
-          </tr>`).join('')}
-        </tbody></table></div>` : empty('file', 'Henüz e-imzalı belgeniz bulunmuyor.')}
+        <div class="card-head"><h3>${ic('file')} E-İmzalı Belge Taleplerim ve Belgelerim</h3>${badge(d.belgeler.length + ' kayıt', 'rose')}</div>
+        ${d.belgeler.length ? `<div class="table-wrap"><table><thead><tr><th>Belge Türü</th><th>Doğrulama / Talep Kodu</th><th>Tarih</th><th class="center">Durum</th><th class="right">İşlem</th></tr></thead><tbody>
+          ${d.belgeler.map(b => {
+            const imzali = b.durum === 'Geçerli (E-İmzalı)';
+            return `<tr>
+              <td><b>${esc(b.belge_turu)}</b><div class="small muted">${esc(b.imzalayan)}${b.aciklama ? ' · ' + esc(b.aciklama) : ''}</div></td>
+              <td class="small" style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(b.dogrulama_kodu)}</td>
+              <td class="small muted" style="white-space:nowrap">${tarihSaat(b.tarih)}${b.gecerlilik_tarihi ? '<br>Geçerlilik: ' + tarihKisa(b.gecerlilik_tarihi) : ''}</td>
+              <td class="center">${imzali ? badge(b.durum, 'ok') : durumBadge(b.durum)}</td>
+              <td class="right">${imzali ? `<button type="button" class="btn soft sm" style="white-space:nowrap" data-eb="${b.id}">${ic('eye')} Görüntüle / PDF</button>` : `<span class="small muted">${b.durum === 'Onay Bekliyor' ? 'Onay bekleniyor' : 'İmzalanmadı'}</span>`}</td>
+            </tr>`;
+          }).join('')}
+        </tbody></table></div>` : empty('file', 'Henüz e-imzalı belge talebiniz bulunmuyor.')}
       </div>`;
 
       $('#ebForm', el).onsubmit = async e => {
         e.preventDefault();
         try {
-          const r = await api('/api/e-imzali-belgeler', { method: 'POST', body: formVeri(e.target) });
-          toast('E-imzalı belgeniz oluşturuldu.');
+          await api('/api/e-imzali-belgeler', { method: 'POST', body: formVeri(e.target) });
+          toast('E-imzalı belge talebiniz Rektörlük onayına gönderildi.');
           await yukle();
-          if (r.yeni_id) await belgeGoster(r.yeni_id);
         } catch (err) { const h = $('#ebe', el); h.textContent = err.message; h.classList.remove('hidden'); }
       };
       $('#dogForm', el).onsubmit = async e => {
@@ -942,21 +996,58 @@
     await yukle();
   };
 
-  // ================================================================ 12. PERSONEL (YÖNETİCİ / REKTÖR) — E-İMZALI BELGELER
+  // ================================================================ 12. PERSONEL (REKTÖR) — E-İMZALI BELGE ONAY & İMZALAMA
   pPages['p-belgeler'] = async el => {
-    const l = await api('/api/personel/belgeler');
-    el.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${ic('file')} Düzenlenen E-İmzalı Belgeler</h3>${badge(l.length + ' belge', 'rose')}</div>
-      ${l.length ? `<div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Belge Türü</th><th>Doğrulama Kodu</th><th>Tarih / Geçerlilik</th><th class="center">Durum</th></tr></thead><tbody>
-        ${l.map(b => `<tr>
-          <td><div class="stu-cell">${ogrFotoBtn(b.ogrenci_id, b.foto, b.ad + ' ' + b.soyad)}<div><b>${esc(b.ad)} ${esc(b.soyad)}</b><div class="small muted">${esc(b.ogrenci_no)}</div></div></div></td>
-          <td><b>${esc(b.belge_turu)}</b><div class="small muted">${esc(b.imza_ozeti)}</div></td>
-          <td class="small" style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(b.dogrulama_kodu)}</td>
-          <td class="small muted" style="white-space:nowrap">${tarihSaat(b.tarih)}<br>${tarihKisa(b.gecerlilik_tarihi)}</td>
-          <td class="center">${badge(b.durum, 'ok')}</td>
-        </tr>`).join('')}
-      </tbody></table></div>` : empty('file', 'Henüz düzenlenmiş e-imzalı belge bulunmuyor.')}
-    </div>`;
+    const yukle = async () => {
+      const l = await api('/api/personel/belgeler');
+      const bek = l.filter(x => x.durum === 'Onay Bekliyor').length;
+      el.innerHTML = `<div class="card">
+        <div class="card-head"><h3>${ic('file')} E-İmzalı Belge Talepleri ve Onay</h3>${badge(bek + ' onay bekliyor', bek ? 'warn' : 'ok')}</div>
+        <p class="small muted" style="margin-top:-6px">Öğrenci belge talepleri onaylandığında 5070 sayılı kanun kapsamında otomatik elektronik imza, SHA-256 özet ve doğrulama kodu üretilir; öğrenciye SMS ve E-posta ile bildirilir.</p>
+        ${l.length ? `<div class="table-wrap"><table><thead><tr><th>Öğrenci</th><th>Belge Türü</th><th>Kod</th><th>Tarih</th><th class="center">Durum</th><th class="right">İşlem</th></tr></thead><tbody>
+          ${l.map(b => {
+            const imzali = b.durum === 'Geçerli (E-İmzalı)';
+            return `<tr>
+              <td><div class="stu-cell">${ogrFotoBtn(b.ogrenci_id, b.foto, b.ad + ' ' + b.soyad)}<div><b>${esc(b.ad)} ${esc(b.soyad)}</b><div class="small muted">${esc(b.ogrenci_no)}</div></div></div></td>
+              <td><b>${esc(b.belge_turu)}</b>${b.aciklama ? `<div class="small muted">${esc(b.aciklama)}</div>` : ''}${b.imza_ozeti ? `<div class="small muted" style="font-family:ui-monospace,monospace">${esc(b.imza_ozeti)}</div>` : ''}</td>
+              <td class="small" style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(b.dogrulama_kodu)}</td>
+              <td class="small muted" style="white-space:nowrap">${tarihSaat(b.tarih)}${b.gecerlilik_tarihi ? '<br>' + tarihKisa(b.gecerlilik_tarihi) : ''}</td>
+              <td class="center">${imzali ? badge(b.durum, 'ok') : durumBadge(b.durum)}</td>
+              <td class="right">${b.durum === 'Onay Bekliyor' ? `<div class="row-actions" style="justify-content:flex-end">
+                <button type="button" class="btn sm" style="white-space:nowrap" data-ebk="${b.id}" data-kr="Onayla">Onayla ve E-İmzala</button>
+                <button type="button" class="btn danger sm" data-ebk="${b.id}" data-kr="Reddet" data-ad="${esc(b.ad + ' ' + b.soyad + ' — ' + b.belge_turu)}">Reddet</button>
+              </div>` : '<span class="small muted">Sonuçlandı</span>'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody></table></div>` : empty('file', 'Henüz e-imzalı belge talebi bulunmuyor.')}
+      </div>`;
+
+      $$('[data-ebk]', el).forEach(b => b.onclick = () => {
+        if (b.dataset.kr === 'Onayla') {
+          guvenli(async () => {
+            await api('/api/personel/belgeler/' + b.dataset.ebk, { method: 'PUT', body: { durum: 'Onayla' } });
+            toast('Belge onaylandı ve elektronik olarak imzalandı; öğrenciye SMS ve E-posta gönderildi.');
+            await yukle();
+          }, b);
+        } else {
+          const md = modal(`<h3>Belge Talebini Reddet</h3><p class="small muted">${esc(b.dataset.ad)}</p>
+            <form id="rf"><div class="err hidden" id="re"></div>
+              <div class="field"><label>Red Gerekçesi</label><textarea name="aciklama" required maxlength="300" placeholder="Örn: İlgili dönem kaydı tamamlanmamıştır."></textarea></div>
+              <div class="actions"><button type="button" class="btn ghost" data-kapat>Vazgeç</button><button class="btn danger">Reddet</button></div>
+            </form>`);
+          md.$('#rf').onsubmit = async e => {
+            e.preventDefault();
+            try {
+              await api('/api/personel/belgeler/' + b.dataset.ebk, { method: 'PUT', body: { durum: 'Reddet', aciklama: formVeri(e.target).aciklama } });
+              md.kapat();
+              toast('Belge talebi reddedildi.');
+              await yukle();
+            } catch (err) { const h = md.$('#re'); h.textContent = err.message; h.classList.remove('hidden'); }
+          };
+        }
+      });
+    };
+    await yukle();
   };
 
   // ================================================================ 13. ÖĞRENCİ — AKADEMİK TAKVİM, YEMEKHANE & RİNG SAATLERİ

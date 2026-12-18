@@ -221,13 +221,13 @@ def bildirim_gonder(conn, ogrenci_ids, baslik, mesaj, tur="genel", duyuru_id=Non
             (o["id"], baslik[:140], mesaj[:2000], kanal, tur, simdi),
         )
         if mail and o["eposta"]:
-            m_durum = bildirim_kanali.eposta_gonder(o["eposta"], baslik[:140], mesaj)
+            m_durum = bildirim_kanali.eposta_gonder(o["eposta"], baslik[:140], mesaj, conn=conn)
             conn.execute(
                 "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,durum,tarih) VALUES (?,?,?,?,?,?,?)",
                 (duyuru_id, o["id"], "E-posta", o["eposta"], baslik[:140], m_durum, simdi),
             )
         if sms and o["telefon"]:
-            s_durum = bildirim_kanali.sms_gonder(o["telefon"], f"{baslik[:80]}: {mesaj[:320]}")
+            s_durum = bildirim_kanali.sms_gonder(o["telefon"], f"{baslik[:80]}: {mesaj[:320]}", conn=conn)
             conn.execute(
                 "INSERT INTO iletim_kayitlari (duyuru_id,ogrenci_id,kanal,alici,konu,durum,tarih) VALUES (?,?,?,?,?,?,?)",
                 (duyuru_id, o["id"], "SMS", o["telefon"], baslik[:140], s_durum, simdi),

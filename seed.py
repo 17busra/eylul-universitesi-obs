@@ -729,18 +729,21 @@ def yeni_modulleri_doldur(conn):
         for did in sec_ders:
             conn.execute("INSERT INTO ders_secim_kalemleri (secim_id,ders_id,alttan) VALUES (?,?,0)", (sid_, did))
 
-    # Örnek e-imzalı belgeler (20230001)
+    # Örnek e-imzalı belgeler (20230001: 1 imzalanmış, 1 rektörlük onayı bekleyen)
     if conn.execute("SELECT COUNT(*) FROM e_imzali_belgeler").fetchone()[0] == 0 and "20230001" in ogr_map:
         o1_id = ogr_map["20230001"]["id"]
-        for tur, kod, ozet, tar, gec in (
-            ("Öğrenci Belgesi (E-İmzalı)", "EIMZA-2026-8F4A21C9", "SHA256:9A4E7C10B2F8D311E50C8842A6B19D3F", "2026-12-15T11:20:00", "2027-03-15"),
-            ("Disiplin Cezası Yoktur Belgesi (E-İmzalı)", "EIMZA-2026-3C91D7B4", "SHA256:4D81F0C3E7A26B19C504F22E1A9B77D0", "2026-12-16T15:05:00", "2027-03-16"),
-        ):
-            conn.execute(
-                """INSERT INTO e_imzali_belgeler (ogrenci_id,belge_turu,dogrulama_kodu,imza_ozeti,imzalayan,tarih,gecerlilik_tarihi,durum)
-                   VALUES (?,?,?,?,?,?,?,'Geçerli (E-İmzalı)')""",
-                (o1_id, tur, kod, ozet, "Prof. Dr. Selim Karaca · Rektörlük / Öğrenci İşleri Daire Başkanlığı", tar, gec),
-            )
+        conn.execute(
+            """INSERT INTO e_imzali_belgeler (ogrenci_id,belge_turu,dogrulama_kodu,imza_ozeti,imzalayan,tarih,gecerlilik_tarihi,durum)
+               VALUES (?,?,?,?,?,?,?,'Geçerli (E-İmzalı)')""",
+            (o1_id, "Öğrenci Belgesi (E-İmzalı)", "EIMZA-2026-8F4A21C9", "SHA256:9A4E7C10B2F8D311E50C8842A6B19D3F",
+             "Prof. Dr. Selim Karaca · Rektörlük", "2026-12-15T11:20:00", "2027-03-15"),
+        )
+        conn.execute(
+            """INSERT INTO e_imzali_belgeler (ogrenci_id,belge_turu,dogrulama_kodu,imza_ozeti,imzalayan,tarih,gecerlilik_tarihi,durum)
+               VALUES (?,?,?,?,?,?,?,'Onay Bekliyor')""",
+            (o1_id, "Disiplin Cezası Yoktur Belgesi (E-İmzalı)", "TALEP-2026-3C91D7B4", "",
+             "Rektörlük Onayı Bekleniyor", "2026-12-17T15:05:00", ""),
+        )
 
     # Sistem ayarları: ders seçimi yalnızca kayıt döneminde açılır (varsayılan kapalı)
     for k, v in (

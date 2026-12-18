@@ -103,7 +103,49 @@ def bagla(ns):
             iletim = q(c, """SELECT i.*, o.ogrenci_no, o.ad, o.soyad FROM iletim_kayitlari i
                              JOIN duyurular du ON du.id=i.duyuru_id JOIN ogrenciler o ON o.id=i.ogrenci_id
                              WHERE du.gonderen_id=? ORDER BY i.id DESC LIMIT 30""", (ctx.sid,))
-        return {"yonetici": yon, "dersler": yd, "duyurular": duy, "iletimler": iletim, "kanal_durumu": bildirim_kanali.kanal_durumu()}
+        return {"yonetici": yon, "dersler": yd, "duyurular": duy, "iletimler": iletim, "kanal_durumu": bildirim_kanali.kanal_durumu(c)}
+
+    @route("PUT", "/api/personel/kanal-ayarlari", auth="personel")
+    def pers_kanal_ayarlari(ctx):
+        yonetici_gerekli(ctx)
+        b = ctx.body
+        c = ctx.conn
+        harita = [
+            ("kanal_smtp_host", temiz(b.get("smtp_host"), 160) or ""),
+            ("kanal_smtp_port", str(int(b.get("smtp_port") or 587))),
+            ("kanal_smtp_user", temiz(b.get("smtp_user"), 160) or ""),
+            ("kanal_smtp_from", temiz(b.get("smtp_from"), 160) or ""),
+            ("kanal_smtp_tls", "1" if b.get("smtp_tls", True) else "0"),
+            ("kanal_sms_url", temiz(b.get("sms_url"), 300) or ""),
+        ]
+        if b.get("smtp_pass") not in (None, ""):
+            harita.append(("kanal_smtp_pass", str(b.get("smtp_pass"))[:200]))
+        if b.get("sms_key") not in (None, ""):
+            harita.append(("kanal_sms_key", str(b.get("sms_key"))[:200]))
+        for k, v in harita:
+            c.execute("INSERT INTO sistem_ayarlari (anahtar, deger) VALUES (?,?) ON CONFLICT(anahtar) DO UPDATE SET deger=excluded.deger", (k, v))
+        c.commit()
+        return {"tamam": True, "kanal_durumu": bildirim_kanali.kanal_durumu(c)}
+
+    @route("POST", "/api/personel/kanal-test", auth="personel")
+    def pers_kanal_test(ctx):
+        yonetici_gerekli(ctx)
+        b = ctx.body
+        sonuc = {}
+        if b.get("eposta"):
+            sonuc["eposta"] = bildirim_kanali.eposta_gonder(
+                temiz(b["eposta"], 160), "Eylül Üniversitesi OBS — Test E-postası",
+                "Bu mesaj Eylül Üniversitesi Öğrenci Bilgilendirme Sistemi SMTP bağlantısını doğrulamak için gönderilmiştir.",
+                conn=ctx.conn,
+            )
+        if b.get("telefon"):
+            sonuc["sms"] = bildirim_kanali.sms_gonder(
+                temiz(b["telefon"], 30), "Eylül Üniversitesi OBS: SMS kanal testi başarılı.",
+                conn=ctx.conn,
+            )
+        if not sonuc:
+            raise ApiError(400, "Test için en az bir e-posta adresi veya telefon numarası giriniz.")
+        return {"tamam": True, "sonuc": sonuc, "kanal_durumu": bildirim_kanali.kanal_durumu(ctx.conn)}
 
     @route("POST", "/api/personel/duyurular", auth="personel")
     def pers_duyuru_ekle(ctx):
@@ -707,15 +749,15 @@ def bagla(ns):
         tur = ctx.body["belge_turu"]
         if tur not in EIMZA_TURLERI:
             raise ApiError(400, "Geçersiz e-imzalı belge türü.")
+        if q1(ctx.conn, "SELECT 1 FROM e_imzali_belgeler WHERE ogrenci_id=? AND belge_turu=? AND durum='Onay Bekliyor'", (ctx.sid, tur)):
+            raise ApiError(400, "Bu belge türü için onay bekleyen bir talebiniz zaten bulunmaktadır.")
         simdi = datetime.now()
-        kod = f"EIMZA-{simdi.year}-{secrets.token_hex(4).upper()}"
-        ozet = "SHA256:" + hashlib.sha256(f"{ctx.sid}:{tur}:{kod}:{simdi.isoformat()}".encode()).hexdigest()[:32].upper()
-        gec = (bugun() + timedelta(days=90)).isoformat()
-        imzalayan = "Prof. Dr. Selim Karaca · Rektörlük / Öğrenci İşleri Daire Başkanlığı"
+        talep_kod = f"TALEP-{simdi.year}-{secrets.token_hex(4).upper()}"
+        acik = temiz(ctx.body.get("aciklama"), 300) or None
         cur = ctx.conn.execute(
-            """INSERT INTO e_imzali_belgeler (ogrenci_id,belge_turu,dogrulama_kodu,imza_ozeti,imzalayan,tarih,gecerlilik_tarihi,durum)
-               VALUES (?,?,?,?,?,?,?,'Geçerli (E-İmzalı)')""",
-            (ctx.sid, tur, kod, ozet, imzalayan, simdi.isoformat(timespec="seconds"), gec),
+            """INSERT INTO e_imzali_belgeler (ogrenci_id,belge_turu,dogrulama_kodu,imza_ozeti,imzalayan,tarih,gecerlilik_tarihi,durum,aciklama)
+               VALUES (?,?,?,'','Rektörlük Onayı Bekleniyor',?,'','Onay Bekliyor',?)""",
+            (ctx.sid, tur, talep_kod, simdi.isoformat(timespec="seconds"), acik),
         )
         ctx.conn.commit()
         return {"yeni_id": cur.lastrowid, "turler": EIMZA_TURLERI,
@@ -726,6 +768,8 @@ def bagla(ns):
         b = q1(ctx.conn, "SELECT * FROM e_imzali_belgeler WHERE id=? AND ogrenci_id=?", (bid, ctx.sid))
         if not b:
             raise ApiError(404, "E-imzalı belge bulunamadı.")
+        if b["durum"] != "Geçerli (E-İmzalı)":
+            raise ApiError(400, "Bu belge henüz onaylanıp e-imzalanmamıştır.")
         o = ogrenci_bilgisi(ctx.conn, ctx.sid)
         t = transkript_hesapla(ctx.conn, ctx.sid)
         borc = q1(ctx.conn, "SELECT COALESCE(SUM(tutar),0) AS s FROM ucretler WHERE ogrenci_id=? AND odeme_tarihi IS NULL", (ctx.sid,))["s"]
@@ -738,9 +782,10 @@ def bagla(ns):
         if not kod:
             raise ApiError(400, "Doğrulama kodu giriniz.")
         b = q1(ctx.conn, """SELECT b.*, o.ogrenci_no, o.ad, o.soyad FROM e_imzali_belgeler b
-                            JOIN ogrenciler o ON o.id=b.ogrenci_id WHERE b.dogrulama_kodu=?""", (kod,))
+                            JOIN ogrenciler o ON o.id=b.ogrenci_id
+                            WHERE b.dogrulama_kodu=? AND b.durum='Geçerli (E-İmzalı)'""", (kod,))
         if not b:
-            return {"gecerli": False, "mesaj": "Bu doğrulama koduna ait e-imzalı belge bulunamadı."}
+            return {"gecerli": False, "mesaj": "Bu doğrulama koduna ait onaylı ve e-imzalı belge bulunamadı."}
         ad_m = b["ad"][0] + "*** " + b["soyad"][0] + "***"
         return {
             "gecerli": True, "belge_turu": b["belge_turu"], "dogrulama_kodu": b["dogrulama_kodu"],
@@ -753,7 +798,46 @@ def bagla(ns):
         yonetici_gerekli(ctx)
         return q(ctx.conn, """SELECT b.*, o.ogrenci_no, o.ad, o.soyad, o.foto
                               FROM e_imzali_belgeler b JOIN ogrenciler o ON o.id=b.ogrenci_id
-                              ORDER BY b.id DESC LIMIT 60""")
+                              ORDER BY (b.durum != 'Onay Bekliyor'), b.id DESC LIMIT 60""")
+
+    @route("PUT", r"/api/personel/belgeler/(\d+)", auth="personel")
+    def pers_eimza_karar(ctx, bid):
+        yonetici_gerekli(ctx)
+        gerekli(ctx.body, "durum")
+        karar = ctx.body["durum"]
+        if karar not in ("Onayla", "Reddet"):
+            raise ApiError(400, "Karar 'Onayla' veya 'Reddet' olmalıdır.")
+        b = q1(ctx.conn, "SELECT * FROM e_imzali_belgeler WHERE id=?", (bid,))
+        if not b:
+            raise ApiError(404, "Belge talebi bulunamadı.")
+        if b["durum"] != "Onay Bekliyor":
+            raise ApiError(400, "Bu talep zaten sonuçlandırılmış.")
+        simdi = datetime.now()
+        acik = temiz(ctx.body.get("aciklama"), 300) or None
+        if karar == "Onayla":
+            kod = f"EIMZA-{simdi.year}-{secrets.token_hex(4).upper()}"
+            ozet = "SHA256:" + hashlib.sha256(f"{b['ogrenci_id']}:{b['belge_turu']}:{kod}:{simdi.isoformat()}".encode()).hexdigest()[:32].upper()
+            gec = (bugun() + timedelta(days=90)).isoformat()
+            imzalayan = personel_ad_soyad(ctx) + " · Rektörlük"
+            ctx.conn.execute(
+                """UPDATE e_imzali_belgeler SET dogrulama_kodu=?, imza_ozeti=?, imzalayan=?, tarih=?, gecerlilik_tarihi=?,
+                   durum='Geçerli (E-İmzalı)', aciklama=? WHERE id=?""",
+                (kod, ozet, imzalayan, simdi.isoformat(timespec="seconds"), gec, acik, bid),
+            )
+            bildirim_gonder(ctx.conn, [b["ogrenci_id"]], f"E-İmzalı Belgeniz Onaylandı",
+                            f"{b['belge_turu']} talebiniz Rektörlük tarafından onaylanarak elektronik olarak imzalandı. Doğrulama Kodu: {kod}.",
+                            tur="belge", mail=True, sms=True)
+        else:
+            not_ = acik or "Belge talebiniz uygun bulunmamıştır."
+            ctx.conn.execute(
+                "UPDATE e_imzali_belgeler SET durum='Reddedildi', imzalayan=?, aciklama=? WHERE id=?",
+                (personel_ad_soyad(ctx) + " · Rektörlük", not_, bid),
+            )
+            bildirim_gonder(ctx.conn, [b["ogrenci_id"]], f"Belge Talebiniz Reddedildi",
+                            f"{b['belge_turu']} talebiniz reddedildi. Gerekçe: {not_}",
+                            tur="belge", mail=True, sms=True)
+        ctx.conn.commit()
+        return pers_eimza_liste(ctx)
 
     # ============================================================== 8. EXCEL / CSV DIŞA AKTARIM (UTF-8 BOM)
     def csv_raw(basliklar, satirlar, dosya_adi):
